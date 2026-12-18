@@ -105,7 +105,7 @@ button { cursor: pointer; }
 /* 실제 사이트에서는 position: fixed; top: 0. 프리뷰 프레임 안에서는 프레임 기준으로 고정한다. */
 .site-header {
   position: absolute; top: 0; left: 0; right: 0; z-index: 10;
-  height: 63px;
+  height: max(63px, calc(var(--logo-h, 15px) + 24px));   /* 로고가 커지면 헤더도 위아래 12px 여백을 두고 늘어난다 */
   padding: 0 11px;
   display: flex; align-items: center; justify-content: center;
   background-color: var(--header-bg);
@@ -133,15 +133,15 @@ button { cursor: pointer; }
 .hd-logo-slot {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   display: flex; align-items: center; justify-content: center;
-  max-width: 60%;
+  /* 폭은 슬롯이 정한다: 높이×비율, 단 자리가 모자라면 줄어든다. 마스크·<img> 둘 다 이 폭을 그대로 따른다. */
+  width: min(calc(var(--logo-h, 15px) * var(--logo-r, 4.5333)), 60%);
 }
 
 /* 마스크 구현 규칙 */
 .header-logo {
   display: block;
-  height: var(--logo-h, 15px);
+  width: 100%; height: auto;
   aspect-ratio: var(--logo-ar);
-  max-width: 100%;
   background-color: var(--logo-color);
   -webkit-mask: var(--logo-src) center / contain no-repeat;
           mask: var(--logo-src) center / contain no-repeat;
@@ -150,9 +150,8 @@ button { cursor: pointer; }
 /* 원래 색 유지 모드: 마스크 요소 대신 <img> */
 .header-logo-img {
   display: block;
-  height: var(--logo-h, 15px);
+  width: 100%; height: auto;
   aspect-ratio: var(--logo-ar);
-  width: auto; max-width: 100%;
   object-fit: contain;
 }
 
@@ -160,11 +159,11 @@ button { cursor: pointer; }
 .device.is-mobile .hd-nav, .device.is-mobile .hd-utils { display: none; }
 .device.is-mobile .hd-icon-btn { display: inline-block; }
 .device.is-mobile .hd-utils-m { display: flex; }
-.device.is-mobile .hd-logo-slot { max-width: calc(100% - 150px); }
+.device.is-mobile .hd-logo-slot { width: min(calc(var(--logo-h, 15px) * var(--logo-r, 4.5333)), calc(100% - 150px)); }
 
 /* ───────────────────────── 스토어 본문 ───────────────────────── */
 .scroller { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
-.device[data-overlap="off"] .page { padding-top: 63px; }
+.device[data-overlap="off"] .page { padding-top: max(63px, calc(var(--logo-h, 15px) + 24px)); }
 
 .hero {
   position: relative; width: 100%;
@@ -507,7 +506,7 @@ pre.code .c { color: #98948b; }
   <section class="psec" id="secHeight">
     <h2>로고 높이</h2>
     <div class="range-row">
-      <input type="range" id="heightRange" min="12" max="40" step="1" value="30" aria-label="로고 높이">
+      <input type="range" id="heightRange" min="12" max="100" step="1" value="30" aria-label="로고 높이">
       <output id="heightOut" for="heightRange">30px</output>
     </div>
     <p class="sub" id="sizeInfo"></p>
@@ -933,7 +932,7 @@ async function buildLogo(input) {
     ctx.drawImage(img, 0, 0, cw, ch);
     const imageData = ctx.getImageData(0, 0, cw, ch);
 
-    // 저장용: 파일이 크면 긴 변 800px PNG로 줄여 localStorage 용량을 아낀다 (헤더 로고는 최대 40px 높이)
+    // 저장용: 파일이 크면 긴 변 800px PNG로 줄여 localStorage 용량을 아낀다 (헤더 로고는 최대 100px 높이)
     logo.storeSrc = logo.src;
     if (kind.format !== 'SVG' && logo.src.length > 400000) {
       const k = Math.min(1, 800 / long);
@@ -1089,6 +1088,7 @@ function renderHeader() {
     return;
   }
   style.setProperty('--logo-ar', logo.w + ' / ' + logo.h);
+  style.setProperty('--logo-r', String(logo.w / logo.h));
   const mode = effectiveMode(logo);
   if (mode === 'original') {
     // 원래 색 유지: 마스크 요소 대신 <img>. 배경이 붙은 로고는 배경을 떼어 낸 결과(잉크색 그대로)를 쓴다.
