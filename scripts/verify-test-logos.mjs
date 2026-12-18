@@ -55,7 +55,7 @@ for (const item of expected) {
   if (r.error) problems.push('에러: ' + r.error);
   if (!r.decoded) problems.push('헤더 이미지 디코드 실패');
   if (!r.thumbOk) problems.push('썸네일 실패');
-  if (!(r.boxW > 0 && Math.abs(r.boxH - 24) < 0.6)) problems.push(`헤더 크기 이상 ${r.boxW}×${r.boxH}`);
+  if (!(r.boxW > 0 && Math.abs(r.boxH - 30) < 0.6)) problems.push(`헤더 크기 이상 ${r.boxW}×${r.boxH}`);
   if (!!item.white !== r.darkThumb) problems.push('썸네일 배경 불일치');
   if (!r.analysisGone) problems.push('분석 결과 영역이 남아 있음');
   row.ok = problems.length === 0;

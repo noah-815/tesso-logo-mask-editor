@@ -90,7 +90,7 @@ button { cursor: pointer; }
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 12px 32px rgba(0,0,0,.10);
   /* 로고 변수 기본값 */
-  --logo-h: 24px;
+  --logo-h: 30px;
   --logo-ar: 68 / 15;
   --logo-color: var(--nav-color);
   --logo-src: none;
@@ -507,8 +507,8 @@ pre.code .c { color: #98948b; }
   <section class="psec" id="secHeight">
     <h2>로고 높이</h2>
     <div class="range-row">
-      <input type="range" id="heightRange" min="12" max="40" step="1" value="24" aria-label="로고 높이">
-      <output id="heightOut" for="heightRange">24px</output>
+      <input type="range" id="heightRange" min="12" max="40" step="1" value="30" aria-label="로고 높이">
+      <output id="heightOut" for="heightRange">30px</output>
     </div>
     <p class="sub" id="sizeInfo"></p>
   </section>
@@ -575,7 +575,7 @@ const state = {
   activeId: null,
   mode: 'match',            // match | original | custom
   customColor: '#D7261E',
-  logoH: 24,                // 기본 로고 높이(px)
+  logoH: 30,                // 기본 로고 높이(px)
   device: 'desktop',
   hero: 'bright',           // bright | dark
   force: 'auto',            // auto | top | scrolled

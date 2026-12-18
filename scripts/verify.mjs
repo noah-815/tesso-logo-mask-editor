@@ -125,7 +125,7 @@ await page.setInputFiles('#fileInput', Object.keys(EXPECTED).map((name) => join(
 await page.waitForFunction((t) => document.querySelectorAll('.logo-card').length === t, TOTAL);
 await page.screenshot({ path: join(outDir, '01-uploaded.png') });
 const def = await page.evaluate(() => ({ slider: document.querySelector('#heightRange').value, out: document.querySelector('#heightOut').textContent, h: (document.querySelector('#headerLogo').hidden ? document.querySelector('#headerLogoImg') : document.querySelector('#headerLogo')).getBoundingClientRect().height }));
-check('로고 높이 기본값 24px (슬라이더·헤더)', def.slider === '24' && def.out === '24px' && Math.abs(def.h - 24) < 0.6, `슬라이더 ${def.slider}, 헤더 ${def.h}px`);
+check('로고 높이 기본값 30px (슬라이더·헤더)', def.slider === '30' && def.out === '30px' && Math.abs(def.h - 30) < 0.6, `슬라이더 ${def.slider}, 헤더 ${def.h}px`);
 await setHeight(15);
 
 /* ───────── 1. 자동 분석 결과 vs 기대 판별 ───────── */
