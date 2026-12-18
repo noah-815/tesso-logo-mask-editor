@@ -107,7 +107,7 @@ const boot = await page.evaluate(() => ({
   count: document.querySelectorAll('.logo-card').length,
   hasRestore: !!document.querySelector('#restoreDefaults'), hasAnalysis: !!document.querySelector('#secAnalysis'), hasDropzone: !!document.querySelector('#dropzone #fileInput'),
   activeId: window.logoEditor.state.activeId,
-  goldEmblem: !!document.querySelector('.test-row[data-name*="augustinusbader"]'), tests: document.querySelectorAll('.test-row').length,
+  goldEmblem: !!document.querySelector('.test-row[data-name*="augustinusbader"]'), doron: !!document.querySelector('.test-row[data-name*="doron"]'), tests: document.querySelectorAll('.test-row').length,
   hasSvg: [...document.querySelectorAll('.logo-card')].some((el) => el.dataset.format === 'SVG'),
   active: (document.querySelector('.logo-card[aria-pressed="true"]') || {}).dataset?.name,
   defaultBadges: document.querySelectorAll('.logo-card .badge.dflt').length,
@@ -119,7 +119,7 @@ check('file:// 로 열림', boot.protocol === 'file:' && boot.ready === '1', url
 check('첫 실행 시 로고 목록은 비어 있고 업로드만 있음 (기본 로고·복구 버튼·분석 결과 영역 없음)', boot.count === 0 && boot.defaultBadges === 0 && !boot.hasRestore && !boot.hasAnalysis && boot.hasDropzone, `${boot.count}개`);
 check('올린 로고가 없으면 테스트 세트 첫 로고가 헤더에 적용된 상태로 시작', /^test:/.test(boot.activeId || ''), boot.activeId);
 check('헤더 높이 63px, 프리뷰 100% 배율', boot.headerH === 63 && boot.scale === 'none', `${boot.headerH}px, transform=${boot.scale}`);
-check('테스트 세트에 금색 그라데이션 엠블럼 없음', !boot.goldEmblem && boot.tests === 33, `테스트 로고 ${boot.tests}개`);
+check('테스트 세트에 금색 그라데이션 엠블럼·doron 없음', !boot.goldEmblem && !boot.doron && boot.tests === 32, `테스트 로고 ${boot.tests}개`);
 await page.screenshot({ path: join(outDir, '00-initial.png') });
 await page.setInputFiles('#fileInput', Object.keys(EXPECTED).map((name) => join(LOGO_DIR, name)));
 await page.waitForFunction((t) => document.querySelectorAll('.logo-card').length === t, TOTAL);
