@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로고 컬러 마스크 에디터 — Tesso 헤더 프리뷰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Work+Sans:wght@400&display=swap" rel="stylesheet">
+<style>
+/* ───────────────────────── 헤더 컬러 토큰 (Figma 변수 값 그대로) ───────────────────────── */
+:root {
+  /* 겹침 off (solid) */
+  --header-background: #ffffff;
+  --header-foreground: #111111;
+  /* 겹침 on - 밝은 글씨 모드(어두운 미디어 위) */
+  --header-on-media-background-light: rgba(255,255,255,0);
+  --header-on-media-foreground-light: #ffffff;
+  /* 겹침 on - 어두운 글씨 모드(밝은 미디어 위) */
+  --header-on-media-background-dark: rgba(255,255,255,0);
+  --header-on-media-foreground-dark: #111111;
+}
+
+/* ───────────────────────── 에디터 UI 토큰 ───────────────────────── */
+:root {
+  --ui-bg: #f6f5f3;
+  --ui-panel: #ffffff;
+  --ui-stage: #e4e2de;
+  --ui-line: #e3e1dc;
+  --ui-line-strong: #cfccc5;
+  --ui-text: #1b1a18;
+  --ui-sub: #6f6b64;
+  --ui-faint: #9a968e;
+  --ui-accent: #1b1a18;
+  --ui-warn-bg: #fff4e0;
+  --ui-warn-line: #f0cd8c;
+  --ui-warn-text: #7a4b00;
+  --ui-info-bg: #f1f0ed;
+  --ui-font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
+  --ui-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: var(--ui-font);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-text);
+  background: var(--ui-bg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  overflow: hidden;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+
+/* ───────────────────────── 왼쪽: 프리뷰 ───────────────────────── */
+.preview-col { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; height: 100vh; }
+
+.toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
+  padding: 10px 16px;
+  background: var(--ui-panel);
+  border-bottom: 1px solid var(--ui-line);
+}
+.tb-group { display: flex; align-items: center; gap: 8px; }
+.tb-label { font-size: 11px; color: var(--ui-sub); white-space: nowrap; }
+.seg { display: inline-flex; padding: 2px; background: var(--ui-info-bg); border-radius: 7px; }
+.seg button {
+  border: 0; background: transparent; padding: 4px 10px; border-radius: 5px;
+  font-size: 12px; color: var(--ui-sub); white-space: nowrap;
+}
+.seg button[aria-pressed="true"] { background: #fff; color: var(--ui-text); box-shadow: 0 0 0 1px var(--ui-line), 0 1px 2px rgba(0,0,0,.06); }
+.seg button:focus-visible, .btn:focus-visible, .chip:focus-visible, .logo-card:focus-visible { outline: 2px solid #3b6fe0; outline-offset: 1px; }
+.tb-scale { margin-left: auto; font-size: 11px; color: var(--ui-faint); font-variant-numeric: tabular-nums; }
+
+.stage {
+  position: relative; min-height: 0; overflow: hidden;
+  background: var(--ui-stage);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 16px;
+}
+.device-fit { position: relative; flex: none; }
+.device {
+  position: absolute; left: 0; top: 0;
+  transform-origin: 0 0;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 12px 32px rgba(0,0,0,.10);
+  /* 로고 변수 기본값 */
+  --logo-h: 24px;
+  --logo-ar: 68 / 15;
+  --logo-color: var(--nav-color);
+  --logo-src: none;
+}
+
+/* 헤더 상태 → 현재 메뉴 색 / 배경 */
+.device[data-hstate="solid"]       { --nav-color: var(--header-foreground);                --header-bg: var(--header-background); }
+.device[data-hstate="media-light"] { --nav-color: var(--header-on-media-foreground-light); --header-bg: var(--header-on-media-background-light); }
+.device[data-hstate="media-dark"]  { --nav-color: var(--header-on-media-foreground-dark);  --header-bg: var(--header-on-media-background-dark); }
+
+/* ───────────────────────── 스토어 헤더 (Figma set05_header) ───────────────────────── */
+/* 실제 사이트에서는 position: fixed; top: 0. 프리뷰 프레임 안에서는 프레임 기준으로 고정한다. */
+.site-header {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+  height: 63px;
+  padding: 0 11px;
+  display: flex; align-items: center; justify-content: center;
+  background-color: var(--header-bg);
+  color: var(--nav-color);
+  transition: background-color .2s, color .2s;
+}
+.hd-container {
+  position: relative; flex: 1 0 0; min-width: 1px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 0;
+}
+.hd-nav, .hd-utils { display: flex; align-items: center; justify-content: center; gap: 12px; flex: none; }
+.hd-item {
+  padding: 8px;
+  font-family: "Work Sans", sans-serif; font-weight: 400; font-size: 13px;
+  letter-spacing: 0; line-height: normal; text-transform: uppercase; white-space: nowrap;
+  color: inherit; text-decoration: none;
+  transition: opacity .15s;
+}
+.hd-item:hover { opacity: .55; }           /* 메뉴 상태 변형 — 로고는 따라가지 않는다 */
+.hd-icon-btn { display: none; border: 0; background: none; padding: 8px; color: inherit; line-height: 0; }
+.hd-icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.3; }
+.hd-utils-m { display: none; align-items: center; gap: 2px; }
+
+.hd-logo-slot {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; align-items: center; justify-content: center;
+  max-width: 60%;
+}
+
+/* 마스크 구현 규칙 */
+.header-logo {
+  display: block;
+  height: var(--logo-h, 15px);
+  aspect-ratio: var(--logo-ar);
+  max-width: 100%;
+  background-color: var(--logo-color);
+  -webkit-mask: var(--logo-src) center / contain no-repeat;
+          mask: var(--logo-src) center / contain no-repeat;
+  transition: background-color .2s;
+}
+/* 원래 색 유지 모드: 마스크 요소 대신 <img> */
+.header-logo-img {
+  display: block;
+  height: var(--logo-h, 15px);
+  aspect-ratio: var(--logo-ar);
+  width: auto; max-width: 100%;
+  object-fit: contain;
+}
+
+/* 모바일 폭: 메뉴는 햄버거로, 로고는 중앙 유지 */
+.device.is-mobile .hd-nav, .device.is-mobile .hd-utils { display: none; }
+.device.is-mobile .hd-icon-btn { display: inline-block; }
+.device.is-mobile .hd-utils-m { display: flex; }
+.device.is-mobile .hd-logo-slot { max-width: calc(100% - 150px); }
+
+/* ───────────────────────── 스토어 본문 ───────────────────────── */
+.scroller { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.device[data-overlap="off"] .page { padding-top: 63px; }
+
+.hero {
+  position: relative; width: 100%;
+  aspect-ratio: 1920 / 910;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: 64px 36px;
+  color: #fff; overflow: hidden;
+}
+.hero-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero-content { position: relative; flex: 1 0 0; min-height: 1px; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 36px; }
+.hero-text { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+.hero-title { margin: 0; font-family: "Instrument Serif", "Times New Roman", Georgia, serif; font-weight: 400; font-size: 50px; line-height: 1.25; }
+.hero-desc { margin: 0; font-size: 14px; line-height: 1.6; color: rgba(255,255,255,.8); }
+.hero-btn { border: 1px solid rgba(255,255,255,0); background: #fff; color: #111; padding: 12px 29px; font-size: 13px; font-weight: 500; line-height: 1.2; }
+.device.is-mobile .hero { aspect-ratio: 390 / 560; padding: 36px 20px; }
+.device.is-mobile .hero-title { font-size: 34px; }
+.device.is-mobile .hero-desc { font-size: 13px; }
+
+.sec { padding: 72px 36px; background: #fff; color: #111; }
+.sec + .sec { border-top: 1px solid #eee; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 28px; }
+.sec-title { margin: 0; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 32px; }
+.sec-more { font-family: "Work Sans", sans-serif; font-size: 13px; text-transform: uppercase; color: #777; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 16px; }
+.card-ph .ph { aspect-ratio: 3 / 4; background: linear-gradient(160deg, #f1efeb, #e6e2db); }
+.card-ph .l1, .card-ph .l2 { height: 10px; background: #ebe9e5; margin-top: 12px; width: 70%; }
+.card-ph .l2 { width: 34%; margin-top: 8px; }
+.story { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; }
+.story .ph { aspect-ratio: 4 / 3; background: linear-gradient(200deg, #efece6, #dcd7ce); }
+.story p { margin: 0 0 12px; color: #555; font-size: 14px; line-height: 1.7; max-width: 44ch; }
+.footer-ph { padding: 48px 36px 64px; background: #fff; border-top: 1px solid #eee; color: #999; font-family: "Work Sans", sans-serif; font-size: 12px; text-transform: uppercase; display: flex; gap: 24px; flex-wrap: wrap; }
+.device.is-mobile .sec { padding: 48px 20px; }
+.device.is-mobile .grid { grid-template-columns: repeat(2, 1fr); }
+.device.is-mobile .story { grid-template-columns: 1fr; }
+.device.is-mobile .sec-title { font-size: 26px; }
+
+/* ───────────────────────── 오른쪽: 패널 ───────────────────────── */
+.panel { height: 100vh; overflow-y: auto; background: var(--ui-panel); border-left: 1px solid var(--ui-line); }
+.panel-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--ui-line); }
+.panel-head h1 { margin: 0; font-size: 14px; font-weight: 600; }
+.panel-head p { margin: 2px 0 0; font-size: 11.5px; color: var(--ui-sub); }
+.psec { padding: 14px 16px 16px; border-bottom: 1px solid var(--ui-line); }
+.psec > h2 { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--ui-sub); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.psec > h2 .count { font-weight: 400; color: var(--ui-faint); }
+
+.btn { border: 1px solid var(--ui-line-strong); background: #fff; border-radius: 6px; padding: 4px 9px; font-size: 11.5px; white-space: nowrap; }
+.btn:hover { background: var(--ui-info-bg); }
+.btn.ghost { border-color: transparent; color: var(--ui-sub); padding: 2px 6px; }
+
+.dropzone {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 12px; margin-bottom: 10px;
+  border: 1px dashed var(--ui-line-strong); border-radius: 8px;
+  background: var(--ui-bg); text-align: center; cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.dropzone strong { font-weight: 600; font-size: 12.5px; }
+.dropzone span { font-size: 11px; color: var(--ui-sub); }
+.dropzone.is-over, .dropzone:hover { background: #eeece8; border-color: #8d8a83; }
+.dropzone:focus-within { outline: 2px solid #3b6fe0; outline-offset: 1px; }
+.dropzone input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.upload-msg { margin: 0 0 10px; padding: 7px 9px; border-radius: 6px; font-size: 11.5px; background: var(--ui-warn-bg); border: 1px solid var(--ui-warn-line); color: var(--ui-warn-text); }
+
+.logo-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: 452px; overflow-y: auto; padding: 1px; margin: -1px; }
+.logo-card {
+  position: relative; display: flex; flex-direction: column; gap: 5px;
+  padding: 5px 5px 6px; border: 1px solid var(--ui-line); border-radius: 7px; background: #fff;
+  text-align: left; cursor: pointer; min-width: 0;
+}
+.logo-card:hover { border-color: var(--ui-line-strong); }
+.logo-card[aria-pressed="true"] { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+.thumb {
+  height: 42px; border-radius: 4px; display: flex; align-items: center; justify-content: center; padding: 7px 6px;
+  background-color: #aeaba6;
+  background-image: linear-gradient(45deg, #a29f9a 25%, transparent 25% 75%, #a29f9a 75%), linear-gradient(45deg, #a29f9a 25%, transparent 25% 75%, #a29f9a 75%);
+  background-size: 10px 10px; background-position: 0 0, 5px 5px;
+}
+.thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.logo-name { font-size: 10.5px; line-height: 1.25; color: var(--ui-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badges { display: flex; flex-wrap: wrap; gap: 3px; }
+.badge { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 9.5px; line-height: 1.45; white-space: nowrap; background: var(--ui-info-bg); color: var(--ui-sub); }
+.badge.t-mask  { background: #e4f1e6; color: #1e6a34; }
+.badge.t-unmix { background: #e3ecfb; color: #1f4fae; }
+.badge.t-multi { background: #f3e7e2; color: #8a3a1f; }
+.badge.fmt     { background: #fff0cc; color: #7a4b00; }
+.badge.err     { background: #fbe3e1; color: #a1261c; }
+.badge.dflt    { background: #ecebe8; color: #55514a; }
+.logo-del {
+  position: absolute; top: 2px; right: 2px; width: 17px; height: 17px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(27,26,24,.72); color: #fff; font-size: 11px; line-height: 17px; text-align: center;
+  opacity: 0; transition: opacity .12s;
+}
+.logo-card:hover .logo-del, .logo-card:focus-within .logo-del, .logo-del:focus-visible { opacity: 1; }
+.list-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.list-foot .hint { font-size: 11px; color: var(--ui-faint); }
+
+/* 테스트 세트 */
+.test-list { max-height: 420px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+.test-group + .test-group { margin-top: 6px; }
+.test-group > summary { cursor: pointer; padding: 5px 0; font-size: 11.5px; font-weight: 600; color: var(--ui-text); list-style-position: inside; }
+.test-group > summary .count { font-weight: 400; color: var(--ui-faint); }
+.test-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px; margin: 0 0 4px; border: 1px solid var(--ui-line); border-radius: 7px; background: #fff; cursor: pointer; }
+.test-row:hover { border-color: var(--ui-line-strong); }
+.test-row[aria-pressed="true"] { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+.test-row:focus-visible { outline: 2px solid #3b6fe0; outline-offset: 1px; }
+.test-row .thumb { height: 40px; }
+.thumb.dark { background: #26251f; background-image: none; }   /* 원본이 흰색인 로고 */
+.test-name { font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.test-name span { font-weight: 400; color: var(--ui-faint); }
+.test-label { font-size: 11px; line-height: 1.35; color: var(--ui-sub); margin: 1px 0 3px; }
+
+/* 분석 결과 */
+.an-title { font-size: 13px; font-weight: 600; margin: 0 0 2px; word-break: break-all; }
+.an-verdict { margin: 0 0 8px; font-size: 12.5px; }
+.kv { display: grid; grid-template-columns: 64px 1fr; gap: 4px 8px; margin: 0; font-size: 11.5px; }
+.kv dt { color: var(--ui-sub); }
+.kv dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.sw { display: inline-flex; align-items: center; gap: 4px; font-family: var(--ui-mono); font-size: 11px; }
+.sw i { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); display: inline-block; }
+.note { margin: 10px 0 0; padding: 8px 10px; border-radius: 6px; font-size: 11.5px; line-height: 1.55; background: var(--ui-info-bg); color: #4b4842; }
+.note.warn { background: var(--ui-warn-bg); border: 1px solid var(--ui-warn-line); color: var(--ui-warn-text); }
+.compare { margin-top: 10px; }
+.compare-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 11.5px; color: var(--ui-sub); }
+.compare-box {
+  height: 76px; border-radius: 6px; display: flex; align-items: center; justify-content: center; padding: 12px;
+  background-color: #d9d6d0;
+  background-image: linear-gradient(45deg, #c6c3bd 25%, transparent 25% 75%, #c6c3bd 75%), linear-gradient(45deg, #c6c3bd 25%, transparent 25% 75%, #c6c3bd 75%);
+  background-size: 12px 12px; background-position: 0 0, 6px 6px;
+}
+.compare-box img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.compare-foot { margin-top: 6px; display: flex; justify-content: flex-end; }
+.compare-foot a { font-size: 11.5px; color: var(--ui-sub); }
+
+/* 색 모드 */
+.modes { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; }
+.mode { display: grid; grid-template-columns: 16px 1fr; gap: 0 8px; padding: 8px 10px; border: 1px solid var(--ui-line); border-radius: 8px; cursor: pointer; }
+.mode:has(input:checked) { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+.mode:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+.mode input { margin: 3px 0 0; accent-color: var(--ui-accent); }
+.mode b { font-weight: 600; font-size: 12.5px; }
+.mode small { display: block; font-size: 11px; color: var(--ui-sub); }
+.mode small code { font-family: var(--ui-mono); font-size: 10.5px; }
+.custom-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.custom-row input[type="color"] { width: 34px; height: 30px; padding: 0; border: 1px solid var(--ui-line-strong); border-radius: 6px; background: #fff; }
+.custom-row input[type="text"] { width: 96px; height: 30px; padding: 0 8px; border: 1px solid var(--ui-line-strong); border-radius: 6px; font-family: var(--ui-mono); font-size: 12px; text-transform: uppercase; }
+.custom-row input[type="text"][aria-invalid="true"] { border-color: #c0392b; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border: 1px solid var(--ui-line-strong); border-radius: 999px; background: #fff; font-size: 11px; }
+.chip i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+.chip[aria-pressed="true"] { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+.custom-wrap[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+
+.range-row { display: flex; align-items: center; gap: 10px; }
+.range-row input[type="range"] { flex: 1; accent-color: var(--ui-accent); }
+.range-row output { width: 42px; text-align: right; font-family: var(--ui-mono); font-size: 12px; }
+.sub { margin: 6px 0 0; font-size: 11px; color: var(--ui-faint); }
+
+.field { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.field + .field { margin-top: 8px; }
+.field > span { font-size: 12px; }
+
+.code-wrap { position: relative; }
+pre.code { margin: 0; padding: 10px 12px; border-radius: 8px; background: #1b1a18; color: #ece9e3; font-family: var(--ui-mono); font-size: 11px; line-height: 1.6; overflow-x: auto; white-space: pre; tab-size: 2; }
+pre.code .c { color: #98948b; }
+.copy-btn { position: absolute; top: 6px; right: 6px; border: 1px solid #4a4843; background: #2b2a27; color: #ece9e3; border-radius: 5px; padding: 2px 8px; font-size: 11px; }
+.copy-btn:hover { background: #3a3935; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ═════════════════════ 왼쪽: 프리뷰 ═════════════════════ -->
+<main class="preview-col">
+  <div class="toolbar" role="toolbar" aria-label="프리뷰 설정">
+    <div class="tb-group">
+      <span class="tb-label">폭</span>
+      <div class="seg" data-group="device">
+        <button type="button" data-value="desktop" aria-pressed="true">데스크톱 1440</button>
+        <button type="button" data-value="mobile" aria-pressed="false">모바일 390</button>
+      </div>
+    </div>
+    <div class="tb-group">
+      <span class="tb-label">히어로 이미지</span>
+      <div class="seg" data-group="hero">
+        <button type="button" data-value="bright" aria-pressed="true">밝은</button>
+        <button type="button" data-value="dark" aria-pressed="false">어두운</button>
+      </div>
+    </div>
+    <div class="tb-group">
+      <span class="tb-label">헤더 상태</span>
+      <div class="seg" data-group="force">
+        <button type="button" data-value="auto" aria-pressed="true">스크롤 따라</button>
+        <button type="button" data-value="top" aria-pressed="false">맨 위</button>
+        <button type="button" data-value="scrolled" aria-pressed="false">스크롤됨</button>
+      </div>
+    </div>
+    <span class="tb-scale" id="scaleInfo"></span>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="device-fit" id="deviceFit">
+      <div class="device" id="device" data-hstate="media-light" data-overlap="on">
+
+        <header class="site-header" id="siteHeader">
+          <div class="hd-container">
+            <button class="hd-icon-btn" type="button" aria-label="메뉴 열기">
+              <svg viewBox="0 0 18 18"><path d="M2 5.5h14M2 9h14M2 12.5h14"/></svg>
+            </button>
+            <nav class="hd-nav" aria-label="스토어 메뉴">
+              <a class="hd-item" href="#" onclick="return false">Shop</a>
+              <a class="hd-item" href="#" onclick="return false">About</a>
+              <a class="hd-item" href="#" onclick="return false">Journal</a>
+              <a class="hd-item" href="#" onclick="return false">Info</a>
+              <a class="hd-item" href="#" onclick="return false">The Story</a>
+            </nav>
+            <div class="hd-utils">
+              <a class="hd-item" href="#" onclick="return false">Search</a>
+              <a class="hd-item" href="#" onclick="return false">Sign in</a>
+              <a class="hd-item" href="#" onclick="return false">Bag (0)</a>
+            </div>
+            <div class="hd-utils-m">
+              <button class="hd-icon-btn" type="button" aria-label="검색">
+                <svg viewBox="0 0 18 18"><circle cx="8" cy="8" r="5"/><path d="M11.8 11.8 16 16"/></svg>
+              </button>
+              <button class="hd-icon-btn" type="button" aria-label="장바구니 (0)">
+                <svg viewBox="0 0 18 18"><path d="M3.5 6h11l-.8 9.5H4.3L3.5 6Z"/><path d="M6.5 6V5a2.5 2.5 0 0 1 5 0v1"/></svg>
+              </button>
+            </div>
+            <div class="hd-logo-slot" id="logoSlot">
+              <span class="header-logo" id="headerLogo" role="img" aria-label="로고"></span>
+              <img class="header-logo-img" id="headerLogoImg" alt="로고" hidden>
+            </div>
+          </div>
+        </header>
+
+        <div class="scroller" id="scroller">
+          <div class="page">
+            <section class="hero" id="hero">
+              <img class="hero-media" id="heroMedia" alt="">
+              <div class="hero-content">
+                <div class="hero-text">
+                  <p class="hero-title">New Arrivals for the Season</p>
+                  <p class="hero-desc">신규 제품이 입고되었습니다. 앰버 글라스와 스테인리스 트레이, 리넨 타월까지. 다양한 신규 제품들을 만나보세요.</p>
+                </div>
+                <button class="hero-btn" type="button">자세히 보기</button>
+              </div>
+            </section>
+
+            <section class="sec">
+              <div class="sec-head"><h2 class="sec-title">New In</h2><span class="sec-more">View all</span></div>
+              <div class="grid" id="grid1"></div>
+            </section>
+            <section class="sec">
+              <div class="story">
+                <div class="ph"></div>
+                <div>
+                  <h2 class="sec-title" style="margin-bottom:16px">The Story</h2>
+                  <p>스크롤 테스트용 섹션입니다. 아래로 내리면 헤더가 흰 배경(겹침 off 토큰)으로 바뀌고, 메뉴 글자색과 로고 색이 함께 전환됩니다.</p>
+                  <p>맨 위로 돌아오면 다시 투명 헤더(on-media 토큰)로 돌아갑니다.</p>
+                </div>
+              </div>
+            </section>
+            <section class="sec">
+              <div class="sec-head"><h2 class="sec-title">Best Sellers</h2><span class="sec-more">View all</span></div>
+              <div class="grid" id="grid2"></div>
+            </section>
+            <footer class="footer-ph"><span>Shipping</span><span>Returns</span><span>Contact</span><span>Instagram</span><span>© Store</span></footer>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═════════════════════ 오른쪽: 패널 ═════════════════════ -->
+<aside class="panel" aria-label="로고 설정">
+  <div class="panel-head">
+    <h1>로고 컬러 마스크 에디터</h1>
+    <p>로고를 올리고, 실제 헤더에서 색을 바꿔 보세요.</p>
+  </div>
+
+  <!-- 1. 로고 목록·업로드 -->
+  <section class="psec" id="secLogos">
+    <h2><span>로고 <span class="count" id="logoCount"></span></span></h2>
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" multiple accept=".png,.webp,.jpg,.jpeg,image/png,image/webp,image/jpeg">
+      <strong>로고 파일 올리기</strong>
+      <span>여기로 끌어다 놓거나 눌러서 선택 · PNG, WebP, JPG</span>
+    </label>
+    <p class="upload-msg" id="uploadMsg" role="status" hidden></p>
+    <div class="logo-list" id="logoList"></div>
+    <div class="list-foot">
+      <span class="hint" id="storeHint">올린 로고는 이 브라우저에 저장됩니다.</span>
+    </div>
+  </section>
+
+  <!-- 테스트 세트 -->
+  <section class="psec" id="secTests" hidden>
+    <h2><span>테스트 세트 <span class="count" id="testCount"></span></span></h2>
+    <div class="test-list" id="testList"></div>
+  </section>
+
+  <!-- 3. 색 모드 -->
+  <section class="psec" id="secColor">
+    <h2>로고 색</h2>
+    <fieldset class="modes">
+      <label class="mode">
+        <input type="radio" name="mode" value="match" checked>
+        <span><b>메뉴 색과 맞추기</b><small>헤더 상태에 따라 메뉴 글자색과 함께 바뀝니다 · <code>var(--nav-color)</code></small></span>
+      </label>
+      <label class="mode">
+        <input type="radio" name="mode" value="original">
+        <span><b>로고 원래 색 유지</b><small>마스크 없이 이미지 그대로 표시합니다.</small></span>
+      </label>
+      <label class="mode">
+        <input type="radio" name="mode" value="custom">
+        <span><b>직접 선택</b><small>헤더 상태와 상관없이 고른 색으로 고정합니다.</small></span>
+      </label>
+    </fieldset>
+    <div class="custom-wrap" id="customWrap">
+      <div class="custom-row">
+        <input type="color" id="colorPicker" value="#d7261e" aria-label="로고 색 고르기">
+        <input type="text" id="hexInput" value="#D7261E" maxlength="7" spellcheck="false" aria-label="HEX 색상 값">
+      </div>
+      <div class="chips" id="chips">
+        <button type="button" class="chip" data-color="#FFFFFF"><i style="background:#FFFFFF"></i>화이트</button>
+        <button type="button" class="chip" data-color="#111111"><i style="background:#111111"></i>블랙</button>
+        <button type="button" class="chip" data-color="#D7261E"><i style="background:#D7261E"></i>레드</button>
+        <button type="button" class="chip" data-color="#1F4FD8"><i style="background:#1F4FD8"></i>블루</button>
+        <button type="button" class="chip" data-color="#6B4A2E"><i style="background:#6B4A2E"></i>브라운</button>
+      </div>
+    </div>
+    <p class="note" id="lockNote" hidden></p>
+    <p class="note warn" id="contrastWarn" role="status" hidden></p>
+  </section>
+
+  <!-- 4. 높이 -->
+  <section class="psec" id="secHeight">
+    <h2>로고 높이</h2>
+    <div class="range-row">
+      <input type="range" id="heightRange" min="12" max="40" step="1" value="24" aria-label="로고 높이">
+      <output id="heightOut" for="heightRange">24px</output>
+    </div>
+    <p class="sub" id="sizeInfo"></p>
+  </section>
+
+  <!-- 헤더 설정 -->
+  <section class="psec" id="secHeader">
+    <h2>헤더</h2>
+    <div class="field">
+      <span>히어로 위에 겹치기</span>
+      <div class="seg" data-group="overlap">
+        <button type="button" data-value="on" aria-pressed="true">켜기</button>
+        <button type="button" data-value="off" aria-pressed="false">끄기</button>
+      </div>
+    </div>
+    <div class="field" id="overlapColorField">
+      <span>겹침 색상</span>
+      <div class="seg" data-group="overlapColor">
+        <button type="button" data-value="auto" aria-pressed="true">자동</button>
+        <button type="button" data-value="light" aria-pressed="false">밝은 글씨</button>
+        <button type="button" data-value="dark" aria-pressed="false">어두운 글씨</button>
+      </div>
+    </div>
+    <p class="sub" id="autoInfo"></p>
+  </section>
+
+  <!-- 5. CSS 코드 -->
+  <section class="psec" id="secCss">
+    <h2>적용된 CSS</h2>
+    <div class="code-wrap">
+      <pre class="code" id="cssCode" tabindex="0"></pre>
+      <button class="copy-btn" type="button" id="copyCss">복사</button>
+    </div>
+  </section>
+</aside>
+
+<script src="test-logos.js"></script>
+<script src="hero-image.js"></script>
+<script>
+(function () {
+'use strict';
+
+/* ════════════════════════════════════════════════════════════
+   상수
+   ════════════════════════════════════════════════════════════ */
+const HEADER_H = 63;
+const DEVICE_W = { desktop: 1440, mobile: 390 };
+const LS_USER = 'tesso-logo-editor:user-logos-v2';
+const LS_USER_OLD = ['tesso-logo-editor:user-logos'];   // 예전에 올려 둔 로고는 비운다
+const EXT_FORMAT = { png: 'PNG', jpg: 'JPEG', jpeg: 'JPEG', webp: 'WebP', svg: 'SVG', avif: 'AVIF', gif: 'GIF' };
+const TOKENS = {
+  solid:        { fg: '#111111', bgVar: '--header-background',                fgVar: '--header-foreground',                label: '겹침 off 토큰 · 흰 배경' },
+  'media-light':{ fg: '#ffffff', bgVar: '--header-on-media-background-light', fgVar: '--header-on-media-foreground-light', label: '겹침 on · 밝은 글씨' },
+  'media-dark': { fg: '#111111', bgVar: '--header-on-media-background-dark',  fgVar: '--header-on-media-foreground-dark',  label: '겹침 on · 어두운 글씨' },
+};
+const TYPE_LABEL = {
+  mask:  { badge: '마스크',     verdict: '단색 + 투명 배경 → 그대로 마스크로 사용' },
+  unmix: { badge: '배경 분리',  verdict: '단색 + 배경 붙음 → 배경 분리 후 마스크로 사용' },
+  multi: { badge: '원래 색만',  verdict: '다색 / 불투명 → 원래 색 유지만 가능' },
+};
+
+const state = {
+  logos: [],
+  tests: [],                // 테스트 세트 (삭제·저장 대상 아님)
+  activeId: null,
+  mode: 'match',            // match | original | custom
+  customColor: '#D7261E',
+  logoH: 24,                // 기본 로고 높이(px)
+  device: 'desktop',
+  hero: 'bright',           // bright | dark
+  force: 'auto',            // auto | top | scrolled
+  overlap: 'on',            // on | off
+  overlapColor: 'auto',     // auto | light | dark
+  scrolled: false,
+  autoTone: 'light',        // 자동 판정 결과: light(밝은 글씨) | dark(어두운 글씨)
+  sample: null,             // { rgb:[r,g,b], lum }
+  compareView: 'result',    // 분석 미리보기: original | result
+};
+
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+const el = (tag, props, children) => {
+  const node = document.createElement(tag);
+  if (props) for (const k in props) {
+    if (k === 'class') node.className = props[k];
+    else if (k === 'text') node.textContent = props[k];
+    else if (k === 'dataset') Object.assign(node.dataset, props[k]);
+    else if (k === 'style') node.style.cssText = props[k];
+    else if (k in node && k !== 'list') node[k] = props[k];
+    else node.setAttribute(k, props[k]);
+  }
+  if (children) for (const c of [].concat(children)) if (c != null) node.append(c);
+  return node;
+};
+
+const dom = {
+  stage: $('#stage'), deviceFit: $('#deviceFit'), device: $('#device'), scroller: $('#scroller'),
+  hero: $('#hero'), heroMedia: $('#heroMedia'),
+  headerLogo: $('#headerLogo'), headerLogoImg: $('#headerLogoImg'),
+  logoList: $('#logoList'), logoCount: $('#logoCount'), analysis: $('#analysisBody'),
+  uploadMsg: $('#uploadMsg'), storeHint: $('#storeHint'),
+  customWrap: $('#customWrap'), colorPicker: $('#colorPicker'), hexInput: $('#hexInput'),
+  lockNote: $('#lockNote'), contrastWarn: $('#contrastWarn'),
+  heightRange: $('#heightRange'), heightOut: $('#heightOut'), sizeInfo: $('#sizeInfo'),
+  autoInfo: $('#autoInfo'), cssCode: $('#cssCode'), scaleInfo: $('#scaleInfo'),
+};
+
+/* ════════════════════════════════════════════════════════════
+   색 유틸
+   ════════════════════════════════════════════════════════════ */
+const hex2 = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+const rgbToHex = (c) => '#' + hex2(c[0]) + hex2(c[1]) + hex2(c[2]);
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [n >> 16 & 255, n >> 8 & 255, n & 255];
+}
+function normalizeHex(v) {
+  let s = v.trim().replace(/^#/, '');
+  if (/^[0-9a-f]{3}$/i.test(s)) s = s.split('').map((ch) => ch + ch).join('');
+  return /^[0-9a-f]{6}$/i.test(s) ? '#' + s.toUpperCase() : null;
+}
+const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+const relLum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+const contrast = (a, b) => { const la = relLum(a), lb = relLum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/* ════════════════════════════════════════════════════════════
+   파일 포맷 판별 (확장자가 아니라 매직 넘버)
+   ════════════════════════════════════════════════════════════ */
+function sniffBytes(u8) {
+  const ascii = (from, to) => String.fromCharCode.apply(null, u8.subarray(from, Math.min(to, u8.length)));
+  if (u8.length >= 8 && u8[0] === 0x89 && ascii(1, 4) === 'PNG') return { format: 'PNG', mime: 'image/png' };
+  if (u8.length >= 3 && u8[0] === 0xff && u8[1] === 0xd8 && u8[2] === 0xff) return { format: 'JPEG', mime: 'image/jpeg' };
+  if (ascii(0, 4) === 'GIF8') return { format: 'GIF', mime: 'image/gif' };
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return { format: 'WebP', mime: 'image/webp' };
+  if (ascii(4, 8) === 'ftyp') {
+    const brands = ascii(8, 64);
+    if (/avif|avis/.test(brands)) return { format: 'AVIF', mime: 'image/avif' };
+    if (/heic|heix|mif1|msf1/.test(brands)) return { format: 'HEIC', mime: 'image/heic' };
+  }
+  let head = '';
+  try { head = new TextDecoder('utf-8').decode(u8.subarray(0, 2048)); } catch (e) {}
+  head = head.replace(/^\uFEFF/, '').trimStart();
+  if (/^(<\?xml[\s\S]*?\?>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[\s\S]*?>\s*)?<svg[\s>]/i.test(head)) return { format: 'SVG', mime: 'image/svg+xml' };
+  return null;
+}
+
+function dataUrlToBytes(dataUrl) {
+  const comma = dataUrl.indexOf(',');
+  const meta = dataUrl.slice(0, comma), body = dataUrl.slice(comma + 1);
+  if (/;base64/i.test(meta)) {
+    const bin = atob(body);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+  return new TextEncoder().encode(decodeURIComponent(body));
+}
+function bytesToDataUrl(u8, mime) {
+  let bin = '';
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return 'data:' + mime + ';base64,' + btoa(bin);
+}
+
+/** SVG에 width/height·viewBox가 빠져 있으면 채워 넣는다 (canvas·mask에서 비율이 깨지지 않게). */
+function normalizeSvg(text) {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+  const root = doc.documentElement;
+  if (!root || root.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) throw new Error('SVG를 해석할 수 없습니다');
+  const num = (v) => (v && !/%$/.test(v.trim()) ? parseFloat(v) : NaN);
+  let w = num(root.getAttribute('width')), h = num(root.getAttribute('height'));
+  const vb = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  const hasVb = vb.length === 4 && vb.every(isFinite) && vb[2] > 0 && vb[3] > 0;
+  if (!(w > 0) || !(h > 0)) {
+    if (hasVb) {
+      if (w > 0) h = w * vb[3] / vb[2];
+      else if (h > 0) w = h * vb[2] / vb[3];
+      else { w = vb[2]; h = vb[3]; }
+    } else { w = w > 0 ? w : 300; h = h > 0 ? h : 150; }
+  }
+  if (!hasVb) root.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  root.setAttribute('width', String(w));
+  root.setAttribute('height', String(h));
+  return { text: new XMLSerializer().serializeToString(doc), w: w, h: h };
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('브라우저가 이 이미지를 읽지 못했습니다'));
+    img.src = src;
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   로고 자동 분석
+   ════════════════════════════════════════════════════════════ */
+const CLUSTER_RADIUS = 36;   // 이 거리 안의 색은 같은 색으로 본다 (압축 노이즈 흡수)
+const MIN_SHARE = 0.01;      // 보이는 픽셀의 1% 미만인 색은 무시
+const LINE_TOL = 30;         // 두 색을 잇는 선분에서 이 거리 안이면 '중간색' 후보
+const MID_MAX_SHARE = 0.12;  // 중간색으로 지울 수 있는 최대 비중 (그 이상이면 진짜 색으로 본다)
+
+function analyzePixels(d, w, h) {
+  const n = w * h;
+  const BINS = 32768;
+  const key = (r, g, b) => (r >> 3) << 10 | (g >> 3) << 5 | (b >> 3);
+
+  function collect(alphaMin) {
+    const cnt = new Uint32Array(BINS), sr = new Float64Array(BINS), sg = new Float64Array(BINS), sb = new Float64Array(BINS);
+    let nTrans = 0, nVis = 0;
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const a = d[p + 3];
+      if (a <= 8) { nTrans++; continue; }
+      if (a < alphaMin) continue;
+      const k = key(d[p], d[p + 1], d[p + 2]);
+      cnt[k]++; sr[k] += d[p]; sg[k] += d[p + 1]; sb[k] += d[p + 2];
+      nVis++;
+    }
+    return { cnt, sr, sg, sb, nTrans, nVis };
+  }
+  // 색은 충분히 불투명한 픽셀에서만 읽는다 (반투명 가장자리는 색이 부정확할 수 있음)
+  let col = collect(200);
+  if (col.nVis < Math.max(16, (n - col.nTrans) * 0.2)) col = collect(32);
+  const { cnt, sr, sg, sb, nTrans, nVis } = col;
+
+  // 히스토그램 → 색 묶음(클러스터)
+  const bins = [];
+  for (let k = 0; k < BINS; k++) if (cnt[k]) bins.push(k);
+  bins.sort((a, b) => cnt[b] - cnt[a]);
+  const clusters = [];
+  const binCluster = new Int16Array(BINS).fill(-1);
+  for (const k of bins) {
+    const c = [sr[k] / cnt[k], sg[k] / cnt[k], sb[k] / cnt[k]];
+    let best = -1, bestD = CLUSTER_RADIUS;
+    for (let i = 0; i < clusters.length; i++) {
+      const dd = dist(c, clusters[i].rgb);
+      if (dd <= bestD) { bestD = dd; best = i; }
+    }
+    if (best === -1) { clusters.push({ rgb: c, count: cnt[k], idx: clusters.length }); best = clusters.length - 1; }
+    else clusters[best].count += cnt[k];
+    binCluster[k] = best;
+  }
+
+  // 뚜렷한 색만 남긴다: 비중이 작거나, 두 색을 잇는 선분 위에 놓인 안티에일리어싱 중간색은 제외
+  const significant = clusters.filter((c) => c.count / Math.max(1, nVis) >= MIN_SHARE);
+  const isBetween = (c, a, b) => {
+    const ab = [b.rgb[0] - a.rgb[0], b.rgb[1] - a.rgb[1], b.rgb[2] - a.rgb[2]];
+    const len2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2];
+    if (len2 < 1) return false;
+    const t = ((c.rgb[0] - a.rgb[0]) * ab[0] + (c.rgb[1] - a.rgb[1]) * ab[1] + (c.rgb[2] - a.rgb[2]) * ab[2]) / len2;
+    if (t <= 0.08 || t >= 0.92) return false;
+    const proj = [a.rgb[0] + ab[0] * t, a.rgb[1] + ab[1] * t, a.rgb[2] + ab[2] * t];
+    return dist(c.rgb, proj) <= LINE_TOL;
+  };
+  const distinct = significant.filter((c) => {
+    if (c.count / nVis >= MID_MAX_SHARE) return true;
+    for (let i = 0; i < significant.length; i++) for (let j = i + 1; j < significant.length; j++) {
+      const a = significant[i], b = significant[j];
+      if (a === c || b === c) continue;
+      if (isBetween(c, a, b)) return false;
+    }
+    return true;
+  }).sort((a, b) => b.count - a.count);
+
+  // 테두리 픽셀: '가장 많이 나오는 색'을 배경색으로 (로고가 가장자리에 닿아 있어도 안전)
+  const ring = Math.max(1, Math.round(Math.min(w, h) * 0.02));
+  const bCnt = new Map();
+  let nBorder = 0, nBorderTrans = 0;
+  const visitBorder = (x, y) => {
+    const p = (y * w + x) * 4;
+    nBorder++;
+    if (d[p + 3] <= 8) { nBorderTrans++; return; }
+    const k = key(d[p], d[p + 1], d[p + 2]);
+    bCnt.set(k, (bCnt.get(k) || 0) + 1);
+  };
+  for (let y = 0; y < h; y++) {
+    const edgeRow = y < ring || y >= h - ring;
+    if (edgeRow) for (let x = 0; x < w; x++) visitBorder(x, y);
+    else { for (let x = 0; x < ring; x++) { visitBorder(x, y); visitBorder(w - 1 - x, y); } }
+  }
+  let bgCluster = null, borderShare = 0;
+  if (bCnt.size) {
+    const perCluster = new Map();
+    let topKey = -1, topN = 0;
+    bCnt.forEach((v, k) => {
+      if (v > topN) { topN = v; topKey = k; }
+      const ci = binCluster[k];
+      if (ci >= 0) perCluster.set(ci, (perCluster.get(ci) || 0) + v);
+    });
+    const ci = binCluster[topKey];
+    if (ci >= 0) { bgCluster = clusters[ci]; borderShare = (perCluster.get(ci) || 0) / nBorder; }
+  }
+
+  const transparentFrac = nTrans / n;
+  const hasTransparency = transparentFrac >= 0.02;
+  const areaShare = bgCluster ? bgCluster.count / n : 0;
+  const colors = distinct.map((c) => rgbToHex(c.rgb));
+
+  const res = {
+    type: 'multi', reason: '', colors,
+    mainColor: distinct[0] ? distinct[0].rgb.map(Math.round) : [17, 17, 17],
+    bg: null, ink: null,
+    stats: { transparentFrac, borderShare, areaShare, borderTransparentFrac: nBorderTrans / nBorder, distinct: distinct.length },
+  };
+
+  if (hasTransparency) {
+    if (distinct.length <= 1) {
+      res.type = 'mask';
+    } else {
+      res.type = 'multi';
+      res.reason = '뚜렷한 색이 ' + distinct.length + '개 있습니다. 마스크는 모양(알파)만 남기기 때문에, 씌우면 색 구분이 사라지고 한 덩어리 실루엣이 됩니다.';
+    }
+  } else {
+    const bgOk = bgCluster && borderShare >= 0.6 && areaShare >= 0.25 && distinct.includes(bgCluster);
+    // 로고색 찾기: 배경이 아닌 픽셀 중 배경에서 가장 먼 색을 로고색 후보로 잡고,
+    // 나머지가 전부 배경↔로고색 선분 위(안티에일리어싱)에 있으면 단색 로고로 본다.
+    // 획이 얇으면 로고색이 중간색들로 잘게 흩어져 '뚜렷한 색' 기준(1%)에 못 미치므로 이 경로가 필요하다.
+    let thinInk = null;
+    if (bgOk && distinct.length <= 2) {
+      const others = clusters.filter((c) => c !== bgCluster);
+      const nOther = others.reduce((sum, c) => sum + c.count, 0);
+      if (nOther >= Math.max(12, n * 0.001)) {
+        const minCount = Math.max(4, nOther * 0.01);
+        const cand = others.filter((c) => c.count >= minCount && dist(c.rgb, bgCluster.rgb) >= 48)
+          .sort((x, y) => dist(y.rgb, bgCluster.rgb) - dist(x.rgb, bgCluster.rgb))[0];
+        if (cand) {
+          const ab = [cand.rgb[0] - bgCluster.rgb[0], cand.rgb[1] - bgCluster.rgb[1], cand.rgb[2] - bgCluster.rgb[2]];
+          const len2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2];
+          let onLine = 0;
+          for (const c of others) {
+            const v = [c.rgb[0] - bgCluster.rgb[0], c.rgb[1] - bgCluster.rgb[1], c.rgb[2] - bgCluster.rgb[2]];
+            const t = (v[0] * ab[0] + v[1] * ab[1] + v[2] * ab[2]) / len2;
+            const tc = Math.max(0, Math.min(1, t));
+            if (t <= 1.15 && Math.hypot(v[0] - ab[0] * tc, v[1] - ab[1] * tc, v[2] - ab[2] * tc) <= LINE_TOL) onLine += c.count;
+          }
+          if (onLine / nOther >= 0.9) thinInk = cand;
+        }
+      }
+    }
+    if (bgOk && (thinInk || distinct.length === 2)) {
+      const ink = thinInk || distinct.find((c) => c !== bgCluster);
+      res.colors = [rgbToHex(bgCluster.rgb), rgbToHex(ink.rgb)];
+      res.type = 'unmix';
+      res.bg = bgCluster.rgb.map(Math.round);
+      res.ink = ink.rgb.map(Math.round);
+      res.mainColor = res.ink;
+    } else if (distinct.length >= 3) {
+      res.type = 'multi';
+      res.reason = '투명 영역이 없고 뚜렷한 색이 ' + distinct.length + '개 있습니다. 마스크를 씌우면 이미지 전체가 사각형 실루엣으로 칠해집니다.';
+    } else {
+      res.type = 'multi';
+      res.reason = '투명 영역이 없는 불투명 배지형이고 배경을 한 가지 색으로 분리할 수 없습니다. 마스크를 씌우면 사각형 실루엣으로 칠해집니다.';
+    }
+  }
+  return res;
+}
+
+/** 배경 분리(언믹스): 알파 = clamp(|px − bg| / |ink − bg|, 0, 1). 결과는 잉크색 + 알파의 투명 PNG. */
+function unmixToCanvas(imageData, bg, ink) {
+  const { width: w, height: h } = imageData;
+  const src = imageData.data;
+  const out = new ImageData(w, h);
+  const o = out.data;
+  const span = Math.max(1, dist(ink, bg));
+  const LO = 0.06, HI = 0.94;     // 압축 노이즈로 배경에 옅은 막이 남지 않도록 양 끝을 잘라 낸다
+  for (let p = 0; p < src.length; p += 4) {
+    let a = Math.hypot(src[p] - bg[0], src[p + 1] - bg[1], src[p + 2] - bg[2]) / span;
+    a = Math.max(0, Math.min(1, (a - LO) / (HI - LO)));
+    o[p] = ink[0]; o[p + 1] = ink[1]; o[p + 2] = ink[2];
+    o[p + 3] = Math.round(a * src[p + 3]);
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  canvas.getContext('2d').putImageData(out, 0, 0);
+  return canvas;
+}
+const canvasToBlobUrl = (canvas) => new Promise((resolve) => canvas.toBlob((blob) => resolve(URL.createObjectURL(blob)), 'image/png'));
+
+/** 이름 + data URL → 분석이 끝난 로고 객체 */
+async function buildLogo(input) {
+  const logo = {
+    id: input.id, name: input.name, isDefault: !!input.isDefault,
+    src: input.dataUrl, url: null, format: null, extFormat: null, mismatch: false,
+    w: 0, h: 0, type: null, analysis: null, maskSrc: null, unmixUrl: null, error: null,
+  };
+  try {
+    const bytes = dataUrlToBytes(input.dataUrl);
+    const kind = sniffBytes(bytes);
+    if (!kind) throw new Error('지원하지 않는 파일 형식입니다');
+    logo.format = kind.format;
+    const ext = (/\.([a-z0-9]+)$/i.exec(input.name) || [])[1];
+    logo.extFormat = ext ? (EXT_FORMAT[ext.toLowerCase()] || ext.toUpperCase()) : null;
+    logo.mismatch = !!logo.extFormat && logo.extFormat !== kind.format;
+
+    let w, h;
+    if (kind.format === 'SVG') {
+      const norm = normalizeSvg(new TextDecoder('utf-8').decode(bytes));
+      const svgBytes = new TextEncoder().encode(norm.text);
+      logo.src = bytesToDataUrl(svgBytes, 'image/svg+xml');
+      logo.url = URL.createObjectURL(new Blob([svgBytes], { type: 'image/svg+xml' }));
+      w = norm.w; h = norm.h;
+    } else {
+      logo.src = bytesToDataUrl(bytes, kind.mime);   // MIME은 실제 포맷 기준으로 다시 붙인다
+      logo.url = URL.createObjectURL(new Blob([bytes], { type: kind.mime }));
+    }
+    // 화면 표시·마스크에는 blob URL(logo.url)을 쓴다. 큰 파일의 data URL은 CSS 값 길이 제한에 걸려
+    // 마스크가 적용되지 않는다. data URL(logo.src)은 분석과 localStorage 저장에만 쓴다.
+    const img = await loadImage(logo.src);
+    if (kind.format !== 'SVG') { w = img.naturalWidth; h = img.naturalHeight; }
+    if (!(w > 0 && h > 0)) throw new Error('이미지 크기를 알 수 없습니다');
+    logo.w = w; logo.h = h;
+
+    // 분석용 래스터: 비트맵은 원본 해상도(긴 변 1600 이하), SVG는 긴 변 800으로
+    const long = Math.max(w, h);
+    const scale = kind.format === 'SVG' ? 800 / long : Math.min(1, 1600 / long);
+    const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = cw; canvas.height = ch;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, cw, ch);
+    const imageData = ctx.getImageData(0, 0, cw, ch);
+
+    // 저장용: 파일이 크면 긴 변 800px PNG로 줄여 localStorage 용량을 아낀다 (헤더 로고는 최대 40px 높이)
+    logo.storeSrc = logo.src;
+    if (kind.format !== 'SVG' && logo.src.length > 400000) {
+      const k = Math.min(1, 800 / long);
+      const small = document.createElement('canvas');
+      small.width = Math.max(1, Math.round(w * k)); small.height = Math.max(1, Math.round(h * k));
+      small.getContext('2d').drawImage(img, 0, 0, small.width, small.height);
+      const smallUrl = small.toDataURL('image/png');
+      if (smallUrl.length < logo.src.length) logo.storeSrc = smallUrl;
+    }
+
+    const an = analyzePixels(imageData.data, cw, ch);
+    logo.analysis = an;
+    logo.type = an.type;
+    if (an.type === 'mask') {
+      logo.maskSrc = logo.url;
+    } else if (an.type === 'unmix') {
+      logo.unmixUrl = await canvasToBlobUrl(unmixToCanvas(imageData, an.bg, an.ink));
+      logo.maskSrc = logo.unmixUrl;
+    }
+  } catch (err) {
+    logo.error = err && err.message ? err.message : '읽을 수 없는 파일입니다';
+    logo.type = null;
+  }
+  return logo;
+}
+
+/* ════════════════════════════════════════════════════════════
+   저장 (localStorage — 실패해도 동작)
+   ════════════════════════════════════════════════════════════ */
+function lsGet(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+}
+function lsSet(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+}
+function saveUserLogos() {
+  const list = state.logos.filter((l) => !l.isDefault && !l.error).map((l) => ({ id: l.id, name: l.name, dataUrl: l.storeSrc || l.src }));
+  const ok = lsSet(LS_USER, list);
+  dom.storeHint.textContent = ok ? '올린 로고는 이 브라우저에 저장됩니다.' : '저장 공간이 부족해, 새로고침하면 올린 로고가 사라질 수 있습니다.';
+}
+
+/* ════════════════════════════════════════════════════════════
+   히어로 이미지 + 헤더 영역 밝기 샘플링
+   ════════════════════════════════════════════════════════════ */
+const heroSources = {};   // { bright: {canvas, url}, dark: {canvas, url} }
+
+async function prepareHero() {
+  const make = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  let base = null;
+  if (window.HERO_IMAGE) {
+    try {
+      const img = await loadImage(window.HERO_IMAGE);
+      base = make(img.naturalWidth, img.naturalHeight);
+      base.getContext('2d').drawImage(img, 0, 0);
+    } catch (e) { base = null; }
+  }
+  if (base) {
+    // 밝은 이미지 = Figma 히어로 원본, 어두운 이미지 = 같은 사진을 어둡게 처리
+    const dark = make(base.width, base.height);
+    const dctx = dark.getContext('2d');
+    dctx.drawImage(base, 0, 0);
+    dctx.fillStyle = 'rgba(8, 8, 10, 0.64)';
+    dctx.fillRect(0, 0, dark.width, dark.height);
+    heroSources.bright = { canvas: base, url: window.HERO_IMAGE };
+    heroSources.dark = { canvas: dark, url: dark.toDataURL('image/jpeg', 0.85) };
+  } else {
+    // 대체 배경: 그라디언트 두 종
+    const grad = (stops) => {
+      const c = make(1920, 910), g = c.getContext('2d');
+      const lg = g.createLinearGradient(0, 0, 1920, 910);
+      stops.forEach((s, i) => lg.addColorStop(i / (stops.length - 1), s));
+      g.fillStyle = lg; g.fillRect(0, 0, 1920, 910);
+      return { canvas: c, url: c.toDataURL('image/jpeg', 0.9) };
+    };
+    heroSources.bright = grad(['#f1ece2', '#ddd3c2', '#b9ab95']);
+    heroSources.dark = grad(['#2c2b29', '#1a1a1b', '#0d0d0e']);
+  }
+}
+
+/** 히어로에서 헤더가 덮는 영역(위쪽 63px)의 평균색·밝기를 구한다. */
+function sampleHeaderArea() {
+  const src = heroSources[state.hero];
+  if (!src) return;
+  const boxW = dom.hero.offsetWidth, boxH = dom.hero.offsetHeight;
+  if (!boxW || !boxH) return;
+  const sw = src.canvas.width, sh = src.canvas.height;
+  const scale = Math.max(boxW / sw, boxH / sh);              // object-fit: cover
+  const visW = boxW / scale, visH = boxH / scale;
+  const sx = (sw - visW) / 2, sy = (sh - visH) / 2;
+  const stripH = Math.min(visH, HEADER_H / scale);
+  const c = document.createElement('canvas');
+  c.width = 48; c.height = 6;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(src.canvas, sx, sy, visW, stripH, 0, 0, c.width, c.height);
+  const d = ctx.getImageData(0, 0, c.width, c.height).data;
+  let r = 0, g = 0, b = 0, lum = 0;
+  const count = d.length / 4;
+  for (let p = 0; p < d.length; p += 4) { r += d[p]; g += d[p + 1]; b += d[p + 2]; lum += relLum([d[p], d[p + 1], d[p + 2]]); }
+  const rgb = [r / count, g / count, b / count];
+  lum /= count;
+  state.sample = { rgb, lum };
+  // 밝으면 어두운 글씨(dark), 어두우면 밝은 글씨(light): 대비가 더 큰 쪽을 고른다
+  const cWhite = 1.05 / (lum + 0.05), cDark = (lum + 0.05) / (relLum([17, 17, 17]) + 0.05);
+  state.autoTone = cDark > cWhite ? 'dark' : 'light';
+}
+
+/* ════════════════════════════════════════════════════════════
+   헤더 상태
+   ════════════════════════════════════════════════════════════ */
+function headerState() {
+  const scrolled = state.force === 'top' ? false : state.force === 'scrolled' ? true : state.scrolled;
+  if (state.overlap === 'off' || scrolled) return 'solid';
+  const tone = state.overlapColor === 'auto' ? state.autoTone : state.overlapColor;
+  return 'media-' + tone;
+}
+/** 지금 헤더 뒤에 보이는 배경색 (대비 계산용) */
+function currentBackdrop() {
+  if (headerState() === 'solid' || !state.sample) return [255, 255, 255];
+  return state.sample.rgb;
+}
+const activeLogo = () => state.logos.find((l) => l.id === state.activeId) || state.tests.find((l) => l.id === state.activeId) || null;
+const effectiveMode = (logo) => (logo && logo.type === 'multi' ? 'original' : state.mode);
+
+/* ════════════════════════════════════════════════════════════
+   렌더
+   ════════════════════════════════════════════════════════════ */
+function fitDevice() {
+  const pad = 32;
+  const availW = Math.max(200, dom.stage.clientWidth - pad);
+  const availH = Math.max(200, dom.stage.clientHeight - pad);
+  const w = DEVICE_W[state.device];
+  const scale = Math.min(1, availW / w);
+  const h = state.device === 'mobile' ? Math.min(844, availH / scale) : availH / scale;
+  dom.device.style.width = w + 'px';
+  dom.device.style.height = Math.round(h) + 'px';
+  dom.device.style.transform = scale === 1 ? 'none' : 'scale(' + scale + ')';
+  dom.deviceFit.style.width = Math.round(w * scale) + 'px';
+  dom.deviceFit.style.height = Math.round(h * scale) + 'px';
+  dom.scaleInfo.textContent = w + 'px 폭 · ' + Math.round(scale * 100) + '% 로 표시';
+}
+
+function renderHeader() {
+  const hs = headerState();
+  dom.device.dataset.hstate = hs;
+  dom.device.dataset.overlap = state.overlap;
+  dom.device.classList.toggle('is-mobile', state.device === 'mobile');
+
+  const logo = activeLogo();
+  const style = dom.device.style;
+  style.setProperty('--logo-h', state.logoH + 'px');
+  if (!logo || logo.error) {
+    dom.headerLogo.hidden = true; dom.headerLogoImg.hidden = true;
+    return;
+  }
+  style.setProperty('--logo-ar', logo.w + ' / ' + logo.h);
+  const mode = effectiveMode(logo);
+  if (mode === 'original') {
+    // 원래 색 유지: 마스크 요소 대신 <img>. 배경이 붙은 로고는 배경을 떼어 낸 결과(잉크색 그대로)를 쓴다.
+    const src = logo.type === 'unmix' ? logo.unmixUrl : logo.url;
+    if (dom.headerLogoImg.getAttribute('src') !== src) dom.headerLogoImg.src = src;
+    dom.headerLogoImg.hidden = false; dom.headerLogo.hidden = true;
+    style.setProperty('--logo-src', 'none');
+  } else {
+    style.setProperty('--logo-src', 'url("' + logo.maskSrc + '")');
+    style.setProperty('--logo-color', mode === 'match' ? 'var(--nav-color)' : state.customColor);
+    dom.headerLogo.hidden = false; dom.headerLogoImg.hidden = true;
+  }
+  dom.device.dataset.logoMode = mode;
+}
+
+function renderList() {
+  dom.logoList.textContent = '';
+  for (const logo of state.logos) {
+    const card = el('div', {
+      class: 'logo-card', role: 'button', tabIndex: 0,
+      'aria-pressed': String(logo.id === state.activeId),
+      title: logo.name,
+      dataset: { id: logo.id, name: logo.name, type: logo.type || 'error', format: logo.format || '', mismatch: String(logo.mismatch), isDefault: String(logo.isDefault) },
+    });
+    const thumb = el('div', { class: 'thumb' });
+    if (!logo.error) thumb.append(el('img', { src: logo.url, alt: '', draggable: false }));
+    const badges = el('div', { class: 'badges' });
+    if (logo.isDefault) badges.append(el('span', { class: 'badge dflt', text: '기본' }));
+    if (logo.error) badges.append(el('span', { class: 'badge err', text: '읽기 실패' }));
+    else badges.append(el('span', { class: 'badge t-' + logo.type, text: TYPE_LABEL[logo.type].badge }));
+    if (logo.mismatch) badges.append(el('span', { class: 'badge fmt', text: '실제 포맷: ' + logo.format }));
+    const del = el('button', { class: 'logo-del', type: 'button', text: '×', 'aria-label': logo.name + ' 삭제', title: '삭제' });
+    del.addEventListener('click', (e) => { e.stopPropagation(); removeLogo(logo.id); });
+    card.append(thumb, el('div', { class: 'logo-name', text: logo.name }), badges, del);
+    const pick = () => { if (!logo.error) selectLogo(logo.id); };
+    card.addEventListener('click', pick);
+    card.addEventListener('keydown', (e) => { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(); } });
+    dom.logoList.append(card);
+  }
+  dom.logoCount.textContent = state.logos.length + '개';
+}
+
+function swatch(hex) { return el('span', { class: 'sw' }, [el('i', { style: 'background:' + hex }), hex.toUpperCase()]); }
+
+function renderAnalysis() {
+  const root = dom.analysis;
+  if (!root) return;          // 분석 결과 영역은 UI에서 뺐다 (판별 결과는 배지와 콘솔로 확인)
+  root.textContent = '';
+  const logo = activeLogo();
+  if (!logo) { root.append(el('p', { class: 'sub', text: '로고를 올리거나 목록에서 골라 주세요.' })); return; }
+  root.append(el('p', { class: 'an-title', text: logo.name }));
+  if (logo.error) { root.append(el('p', { class: 'note warn', text: logo.error })); return; }
+  const an = logo.analysis;
+  root.append(el('p', { class: 'an-verdict', id: 'anVerdict', text: TYPE_LABEL[logo.type].verdict }));
+
+  const kv = el('dl', { class: 'kv' });
+  const row = (k, v) => { kv.append(el('dt', { text: k }), el('dd', null, v)); };
+  const fmt = [document.createTextNode(logo.format)];
+  if (logo.mismatch) fmt.push(el('span', { class: 'badge fmt', text: '확장자는 .' + logo.extFormat.toLowerCase().replace('jpeg', 'jpg') + ' · 실제 포맷: ' + logo.format }));
+  row('포맷', fmt);
+  row('크기', document.createTextNode(Math.round(logo.w) + ' × ' + Math.round(logo.h) + (logo.format === 'SVG' ? ' (벡터)' : ' px')));
+  if (logo.type === 'unmix') {
+    row('배경색', swatch(rgbToHex(an.bg)));
+    row('로고색', swatch(rgbToHex(an.ink)));
+  } else {
+    row(an.colors.length > 1 ? '뚜렷한 색' : '로고색', an.colors.slice(0, 6).map(swatch));
+  }
+  row('투명 영역', document.createTextNode(an.stats.transparentFrac >= 0.02 ? Math.round(an.stats.transparentFrac * 100) + '%' : '없음'));
+  const info = describeLogo(logo);
+  row('색 구성', document.createTextNode(info.colorKind));
+  row('비율', document.createTextNode(info.ratio + ' (' + info.shape + ')'));
+  row('표시 배율', document.createTextNode(info.density.toFixed(1).replace(/\.0$/, '') + '배 — 원본 높이 ' + Math.round(logo.h) + 'px ÷ 헤더 ' + state.logoH + 'px' + (info.density < 2 ? ' · 2배 미만이라 고해상도 화면에서 흐릴 수 있음' : '')));
+  if (logo.isTest) row('테스트', document.createTextNode(logo.group + ' · ' + logo.label));
+  root.append(kv);
+
+  if (logo.type === 'unmix') {
+    const box = el('div', { class: 'compare-box' }, el('img', { id: 'compareImg', alt: '', src: state.compareView === 'original' ? logo.url : logo.unmixUrl }));
+    const seg = el('div', { class: 'seg', dataset: { group: 'compareView' } }, [
+      el('button', { type: 'button', text: '원본', dataset: { value: 'original' }, 'aria-pressed': String(state.compareView === 'original') }),
+      el('button', { type: 'button', text: '분리 결과', dataset: { value: 'result' }, 'aria-pressed': String(state.compareView === 'result') }),
+    ]);
+    const dl = el('a', { href: logo.unmixUrl, download: logo.name.replace(/\.[^.]+$/, '') + '.mask.png', text: '분리 결과 PNG 저장' });
+    root.append(el('div', { class: 'compare' }, [
+      el('div', { class: 'compare-head' }, [el('span', { text: '배경 분리 비교' }), seg]),
+      box,
+      el('div', { class: 'compare-foot' }, dl),
+    ]));
+    root.append(el('p', { class: 'note', text: '테두리에서 가장 많이 나온 색을 배경으로 보고 떼어 냈습니다. 헤더에는 분리 결과가 마스크로 쓰입니다.' }));
+  }
+  if (logo.type === 'multi') root.append(el('p', { class: 'note', id: 'multiReason', text: an.reason }));
+}
+
+/** 판별 결과를 사람이 읽는 값으로 (UI·콘솔 공용) */
+function describeLogo(logo) {
+  const an = logo.analysis;
+  const r = logo.w / logo.h;
+  const ratio = r >= 1 ? r.toFixed(2).replace(/\.?0+$/, '') + ' : 1' : '1 : ' + (1 / r).toFixed(2).replace(/\.?0+$/, '');
+  const shape = r >= 6 ? '아주 긴 가로형' : r >= 2 ? '가로형' : r > 1.2 ? '약한 가로형' : r >= 0.83 ? '정사각에 가까움' : '세로형';
+  const n = an.stats.distinct;
+  return {
+    transparent: an.stats.transparentFrac >= 0.02,
+    transparentPct: Math.round(an.stats.transparentFrac * 100),
+    colorKind: logo.type === 'unmix' ? '단색 (배경색 1 + 로고색 1)' : n <= 1 ? '단색' : '다색 (' + n + '색)',
+    mono: logo.type !== 'multi',
+    ratio, shape,
+    density: logo.h / state.logoH,
+  };
+}
+function logRow(logo) {
+  if (logo.error) return { 파일: logo.name, 판별: '읽기 실패: ' + logo.error };
+  const d = describeLogo(logo);
+  return {
+    그룹: logo.group || '', 파일: logo.name, 판별: TYPE_LABEL[logo.type].badge,
+    투명: d.transparent ? d.transparentPct + '%' : '없음', 색: d.colorKind, 감지색: logo.analysis.colors.join(' '),
+    해상도: Math.round(logo.w) + '×' + Math.round(logo.h), 비율: d.ratio, '표시 배율': +d.density.toFixed(1),
+  };
+}
+
+function renderTests() {
+  const root = $('#testList');
+  root.textContent = '';
+  $('#secTests').hidden = !state.tests.length;
+  $('#testCount').textContent = state.tests.length + '개';
+  const groups = [];
+  state.tests.forEach((t) => { let g = groups.find((x) => x.id === t.groupId); if (!g) groups.push(g = { id: t.groupId, title: t.group, items: [] }); g.items.push(t); });
+  for (const g of groups) {
+    const details = el('details', { class: 'test-group', open: true, dataset: { group: g.id } },
+      el('summary', null, [g.title + ' ', el('span', { class: 'count', text: g.items.length + '개' })]));
+    for (const logo of g.items) {
+      const parts = logo.name.replace(/\.[^.]+$/, '').split('_');
+      const row = el('div', {
+        class: 'test-row', role: 'button', tabIndex: 0, title: logo.name,
+        'aria-pressed': String(logo.id === state.activeId),
+        dataset: { id: logo.id, name: logo.name, type: logo.type || 'error', group: g.id, white: String(logo.white) },
+      });
+      const thumb = el('div', { class: 'thumb' + (logo.white ? ' dark' : '') });
+      if (!logo.error) thumb.append(el('img', { src: logo.url, alt: '', draggable: false }));
+      const badges = el('div', { class: 'badges' });
+      if (logo.error) badges.append(el('span', { class: 'badge err', text: '읽기 실패' }));
+      else {
+        badges.append(el('span', { class: 'badge t-' + logo.type, text: TYPE_LABEL[logo.type].badge }));
+        badges.append(el('span', { class: 'badge', text: Math.round(logo.w) + '×' + Math.round(logo.h) }));
+        if (logo.white) badges.append(el('span', { class: 'badge', text: '흰색' }));
+      }
+      row.append(thumb, el('div', null, [
+        el('div', { class: 'test-name', text: parts[1] || logo.name }),
+        el('div', { class: 'test-label', text: logo.label }),
+        badges,
+      ]));
+      const pick = () => { if (!logo.error) { selectLogo(logo.id); console.log('[테스트 로고]', logRow(logo)); } };
+      row.addEventListener('click', pick);
+      row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+      details.append(row);
+    }
+    root.append(details);
+  }
+}
+
+async function loadTests() {
+  const groups = window.TEST_LOGO_GROUPS || [];
+  const jobs = [];
+  groups.forEach((g) => g.items.forEach((item) => jobs.push(
+    buildLogo({ id: 'test:' + item.name, name: item.name, dataUrl: item.dataUrl, isDefault: false })
+      .then((logo) => Object.assign(logo, { isTest: true, groupId: g.id, group: g.id + '. ' + g.title, label: item.label, white: !!item.white }))
+  )));
+  state.tests = await Promise.all(jobs);
+  renderTests();
+  if (state.tests.length) console.table(state.tests.map(logRow));
+}
+
+function renderColorControls() {
+  const logo = activeLogo();
+  const locked = !!logo && logo.type === 'multi';
+  const mode = effectiveMode(logo);
+  $$('input[name="mode"]').forEach((input) => {
+    input.disabled = locked && input.value !== 'original';
+    input.checked = input.value === mode;
+  });
+  dom.customWrap.setAttribute('aria-disabled', String(locked));
+  $$('#customWrap input, #customWrap button').forEach((n) => { n.disabled = locked; });
+  dom.colorPicker.value = state.customColor.toLowerCase();
+  if (document.activeElement !== dom.hexInput) dom.hexInput.value = state.customColor;
+  dom.hexInput.setAttribute('aria-invalid', 'false');
+  $$('#chips .chip').forEach((chip) => chip.setAttribute('aria-pressed', String(mode === 'custom' && chip.dataset.color === state.customColor)));
+
+  dom.lockNote.hidden = !locked;
+  if (locked) dom.lockNote.textContent = '이 로고는 색을 바꿀 수 없어 ‘원래 색 유지’로 고정됩니다. ' + logo.analysis.reason;
+
+  // 원래 색 유지: 현재 배경과 대비 3:1 미만이면 경고
+  let warn = '';
+  if (logo && !logo.error && mode === 'original') {
+    const ratio = contrast(logo.analysis.mainColor, currentBackdrop());
+    dom.contrastWarn.dataset.ratio = ratio.toFixed(2);
+    if (ratio < 3) {
+      const where = headerState() === 'solid' ? '흰 헤더 배경' : '지금 히어로 이미지';
+      warn = '대비 ' + ratio.toFixed(1) + ':1 — 로고 색(' + rgbToHex(logo.analysis.mainColor).toUpperCase() + ')이 ' + where + ' 위에서 잘 보이지 않습니다. 3:1 이상을 권장합니다.';
+    }
+  } else delete dom.contrastWarn.dataset.ratio;
+  dom.contrastWarn.hidden = !warn;
+  dom.contrastWarn.textContent = warn;
+}
+
+function renderHeightAndHeader() {
+  const logo = activeLogo();
+  dom.heightRange.value = state.logoH;
+  dom.heightOut.textContent = state.logoH + 'px';
+  dom.sizeInfo.textContent = logo && !logo.error
+    ? '헤더에서 ' + (state.logoH * logo.w / logo.h).toFixed(1).replace(/\.0$/, '') + ' × ' + state.logoH + 'px (비율 유지)'
+    : '';
+
+  $('#overlapColorField').style.opacity = state.overlap === 'on' ? '' : '.45';
+  $$('[data-group="overlapColor"] button').forEach((b) => { b.disabled = state.overlap !== 'on'; });
+  let info = '';
+  if (state.overlap === 'off') info = '겹침을 끄면 헤더는 항상 흰 배경(#FFFFFF) · 글씨 #111111 입니다.';
+  dom.autoInfo.textContent = info;
+  dom.autoInfo.hidden = !info;
+  dom.autoInfo.dataset.tone = state.autoTone;
+}
+
+function maskFileName(logo) {
+  return logo.type === 'unmix' ? logo.name.replace(/\.[^.]+$/, '') + '.mask.png' : logo.name;
+}
+function buildCss() {
+  const logo = activeLogo();
+  if (!logo || logo.error) return { text: '/* 로고를 골라 주세요 */', html: null };
+  const hs = headerState();
+  const tk = TOKENS[hs];
+  const mode = effectiveMode(logo);
+  const ar = +(logo.w).toFixed(2) + ' / ' + +(logo.h).toFixed(2);
+  const lines = [];
+  lines.push('/* 헤더 상태: ' + tk.label + ' */');
+  lines.push('.header {');
+  lines.push('  --nav-color: var(' + tk.fgVar + '); /* ' + tk.fg + ' */');
+  lines.push('  background-color: var(' + tk.bgVar + ');');
+  lines.push('  transition: background-color .2s, color .2s;');
+  lines.push('}');
+  lines.push('');
+  if (mode === 'original') {
+    lines.push('/* 로고 원래 색 유지: 마스크 없이 <img> */');
+    lines.push('img.header-logo {');
+    lines.push('  height: ' + state.logoH + 'px;');
+    lines.push('  aspect-ratio: ' + ar + ';');
+    lines.push('  width: auto;');
+    lines.push('}');
+  } else {
+    const url = 'url("' + maskFileName(logo) + '")';
+    lines.push(mode === 'match' ? '/* 메뉴 색과 맞추기 */' : '/* 직접 선택 */');
+    lines.push('.header-logo {');
+    lines.push('  --logo-h: ' + state.logoH + 'px;');
+    lines.push('  --logo-ar: ' + ar + ';');
+    lines.push('  --logo-color: ' + (mode === 'match' ? 'var(--nav-color); /* 지금 ' + tk.fg + ' */' : state.customColor + ';'));
+    lines.push('  --logo-src: ' + url + ';' + (logo.type === 'unmix' ? ' /* 배경 분리 결과 PNG */' : ''));
+    lines.push('');
+    lines.push('  height: var(--logo-h, 15px);');
+    lines.push('  aspect-ratio: var(--logo-ar);');
+    lines.push('  background-color: var(--logo-color);');
+    lines.push('  -webkit-mask: var(--logo-src) center / contain no-repeat;');
+    lines.push('          mask: var(--logo-src) center / contain no-repeat;');
+    lines.push('  transition: background-color .2s;');
+    lines.push('}');
+  }
+  return { text: lines.join('\n') };
+}
+function renderCss() {
+  const { text } = buildCss();
+  dom.cssCode.textContent = '';
+  // 주석만 흐리게
+  text.split(/(\/\*[\s\S]*?\*\/)/).forEach((part) => {
+    if (!part) return;
+    dom.cssCode.append(/^\/\*/.test(part) ? el('span', { class: 'c', text: part }) : document.createTextNode(part));
+  });
+  dom.cssCode.dataset.plain = text;
+}
+
+function renderSegs() {
+  $$('.seg[data-group]').forEach((seg) => {
+    const group = seg.dataset.group;
+    if (!(group in state)) return;
+    $$('button', seg).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === state[group])));
+  });
+}
+
+function renderAll(opts) {
+  opts = opts || {};
+  if (opts.list) renderList();
+  else $$('.logo-card', dom.logoList).forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.id === state.activeId)));
+  $$('.test-row').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.id === state.activeId)));
+  if (opts.analysis) renderAnalysis();
+  renderSegs();
+  renderHeader();
+  renderColorControls();
+  renderHeightAndHeader();
+  renderCss();
+}
+
+/* ════════════════════════════════════════════════════════════
+   동작
+   ════════════════════════════════════════════════════════════ */
+function selectLogo(id) {
+  state.activeId = id;
+  state.compareView = 'result';
+  renderAll({ analysis: true });
+}
+
+function removeLogo(id) {
+  const idx = state.logos.findIndex((l) => l.id === id);
+  if (idx === -1) return;
+  const logo = state.logos[idx];
+  state.logos.splice(idx, 1);
+  if (logo.unmixUrl) URL.revokeObjectURL(logo.unmixUrl);
+  if (logo.url) URL.revokeObjectURL(logo.url);
+  saveUserLogos();
+  if (state.activeId === id) {
+    const next = state.logos.slice(idx).concat(state.logos.slice(0, idx)).find((l) => !l.error);
+    state.activeId = next ? next.id : ((state.tests.find((l) => !l.error) || {}).id || null);
+  }
+  renderAll({ list: true, analysis: true });
+}
+
+const readAsBytes = (file) => new Promise((resolve, reject) => {
+  const fr = new FileReader();
+  fr.onload = () => resolve(new Uint8Array(fr.result));
+  fr.onerror = () => reject(fr.error);
+  fr.readAsArrayBuffer(file);
+});
+
+async function addFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  const problems = [];
+  let lastOk = null;
+  for (const file of files) {
+    let logo;
+    try {
+      const bytes = await readAsBytes(file);
+      const kind = sniffBytes(bytes);
+      if (!kind) { problems.push(file.name + ': 이미지 파일이 아닙니다'); continue; }
+      // SVG는 받지 않는다 (확장자가 아니라 실제 포맷 기준)
+      if (kind.format === 'SVG') { problems.push(file.name + ': SVG는 올릴 수 없습니다. PNG, WebP, JPG로 올려 주세요'); continue; }
+      logo = await buildLogo({
+        id: 'user:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        name: file.name, dataUrl: bytesToDataUrl(bytes, kind.mime), isDefault: false,
+      });
+    } catch (e) { problems.push(file.name + ': 파일을 읽지 못했습니다'); continue; }
+    if (logo.error) { problems.push(file.name + ': ' + logo.error + (logo.format ? ' (실제 포맷: ' + logo.format + ')' : '')); continue; }
+    state.logos.push(logo);
+    lastOk = logo;
+  }
+  if (lastOk) { state.activeId = lastOk.id; state.compareView = 'result'; saveUserLogos(); }
+  dom.uploadMsg.hidden = !problems.length;
+  dom.uploadMsg.textContent = problems.join(' · ');
+  renderAll({ list: true, analysis: true });
+  if (lastOk) { const card = dom.logoList.lastElementChild; if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' }); }
+}
+
+function setCustomColor(hex, switchMode) {
+  state.customColor = hex;
+  if (switchMode) state.mode = 'custom';
+  renderAll();
+}
+
+function refreshHero() {
+  dom.heroMedia.src = heroSources[state.hero].url;
+  sampleHeaderArea();
+}
+
+function bind() {
+  // 세그먼트 버튼 (툴바 + 패널 공통)
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg[data-group] button');
+    if (!btn || btn.disabled) return;
+    const group = btn.parentElement.dataset.group;
+    state[group] = btn.dataset.value;
+    if (group === 'compareView') {
+      const logo = activeLogo();
+      const img = $('#compareImg');
+      if (img && logo) img.src = state.compareView === 'original' ? logo.url : logo.unmixUrl;
+    }
+    if (group === 'device') { dom.device.classList.toggle('is-mobile', state.device === 'mobile'); fitDevice(); sampleHeaderArea(); }
+    if (group === 'hero') refreshHero();
+    if (group === 'overlap') sampleHeaderArea();
+    renderAll();
+  });
+
+  dom.scroller.addEventListener('scroll', () => {
+    const scrolled = dom.scroller.scrollTop > 4;
+    if (scrolled === state.scrolled) return;
+    state.scrolled = scrolled;
+    renderAll();
+  }, { passive: true });
+
+  $$('input[name="mode"]').forEach((input) => input.addEventListener('change', () => {
+    if (input.checked) { state.mode = input.value; renderAll(); }
+  }));
+  dom.colorPicker.addEventListener('input', () => setCustomColor(dom.colorPicker.value.toUpperCase(), true));
+  dom.hexInput.addEventListener('input', () => {
+    const hex = normalizeHex(dom.hexInput.value);
+    if (hex) setCustomColor(hex, true); else dom.hexInput.setAttribute('aria-invalid', 'true');
+  });
+  dom.hexInput.addEventListener('blur', () => { dom.hexInput.value = state.customColor; dom.hexInput.setAttribute('aria-invalid', 'false'); });
+  $('#chips').addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if (chip) setCustomColor(chip.dataset.color, true);
+  });
+  dom.heightRange.addEventListener('input', () => { state.logoH = +dom.heightRange.value; renderAll({ analysis: true }); });
+
+  // 업로드
+  const dz = $('#dropzone'), fileInput = $('#fileInput');
+  fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
+  ['dragenter', 'dragover'].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add('is-over'); }));
+  ['dragleave', 'drop'].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.remove('is-over'); }));
+  dz.addEventListener('drop', (e) => addFiles(e.dataTransfer && e.dataTransfer.files));
+  // 드롭존 밖에 떨어뜨려도 브라우저가 파일을 열어 버리지 않게
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => e.preventDefault());
+
+
+  $('#copyCss').addEventListener('click', async () => {
+    const text = dom.cssCode.dataset.plain || '';
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+      const ta = el('textarea', { value: text, style: 'position:fixed;left:-9999px;top:0' });
+      document.body.append(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch (e2) {}
+      ta.remove();
+    }
+    const btn = $('#copyCss');
+    btn.textContent = ok ? '복사됨' : '복사 실패';
+    setTimeout(() => { btn.textContent = '복사'; }, 1400);
+  });
+
+  if (window.ResizeObserver) new ResizeObserver(() => { fitDevice(); }).observe(dom.stage);
+  else window.addEventListener('resize', fitDevice);
+}
+
+function fillGrids() {
+  ['#grid1', '#grid2'].forEach((sel) => {
+    const grid = $(sel);
+    for (let i = 0; i < 8; i++) grid.append(el('div', { class: 'card-ph' }, [el('div', { class: 'ph' }), el('div', { class: 'l1' }), el('div', { class: 'l2' })]));
+  });
+}
+
+async function init() {
+  fillGrids();
+  bind();
+  fitDevice();
+  await prepareHero();
+  refreshHero();
+
+  LS_USER_OLD.concat('tesso-logo-editor:hidden-defaults').forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+  const saved = lsGet(LS_USER, []);
+  const users = await Promise.all((Array.isArray(saved) ? saved : []).filter((s) => s && s.dataUrl && s.name)
+    .map((s) => buildLogo({ id: s.id || 'user:' + Math.random().toString(36).slice(2), name: s.name, dataUrl: s.dataUrl, isDefault: false })));
+  state.logos = users.filter((l) => !l.error && l.format !== 'SVG');
+  await loadTests();
+  // 올린 로고가 있으면 그 첫 번째, 없으면 테스트 세트의 첫 번째로 시작
+  state.activeId = (state.logos[0] || state.tests.find((l) => !l.error) || {}).id || null;
+  renderAll({ list: true, analysis: true });
+  document.body.dataset.ready = '1';
+}
+
+window.logoEditor = { state, headerState, activeLogo, ready: init() };
+window.logoEditor.ready.catch((err) => { console.error(err); document.body.dataset.ready = 'error'; });
+})();
+</script>
+</body>
+</html>
