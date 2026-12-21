@@ -525,8 +525,8 @@ pre.code .c { color: #98948b; }
     <div class="field" id="overlapColorField">
       <span>겹침 색상</span>
       <div class="seg" data-group="overlapColor">
-        <button type="button" data-value="auto" aria-pressed="true">자동</button>
-        <button type="button" data-value="light" aria-pressed="false">밝은 글씨</button>
+        <button type="button" data-value="auto" aria-pressed="false">자동</button>
+        <button type="button" data-value="light" aria-pressed="true">밝은 글씨</button>
         <button type="button" data-value="dark" aria-pressed="false">어두운 글씨</button>
       </div>
     </div>
@@ -579,7 +579,7 @@ const state = {
   hero: 'bright',           // bright | dark
   force: 'auto',            // auto | top | scrolled
   overlap: 'on',            // on | off
-  overlapColor: 'auto',     // auto | light | dark
+  overlapColor: 'light',    // auto | light | dark — 기본은 밝은 글씨
   scrolled: false,
   autoTone: 'light',        // 자동 판정 결과: light(밝은 글씨) | dark(어두운 글씨)
   sample: null,             // { rgb:[r,g,b], lum }

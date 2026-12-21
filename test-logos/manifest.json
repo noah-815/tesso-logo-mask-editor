@@ -1,194 +1,194 @@
 {
- "source": "자사몰 로고 테스트 세트",
- "groups": [
-  {
-   "id": "A",
-   "title": "기준선 — 투명 PNG·단색",
-   "items": [
+  "source": "자사몰 로고 테스트 세트",
+  "groups": [
     {
-     "file": "04_hetras_header1_toplogo_black.png",
-     "label": "가로형 기본"
+      "id": "A",
+      "title": "브랜드 색 (원본 유지 vs 토큰 색)",
+      "items": [
+        {
+          "file": "35_tower28_mid1_logo--clear-space.png",
+          "label": "오렌지, 보호 여백이 포함된 캔버스"
+        },
+        {
+          "file": "27_merit_mid2_inlinesvg.png",
+          "label": "버건디"
+        },
+        {
+          "file": "53_permian_header1_inlinesvg.png",
+          "label": "블루"
+        },
+        {
+          "file": "55_rollandhill_mid1_inlinesvg.png",
+          "label": "베이지(밝은 브랜드 색)"
+        }
+      ]
     },
     {
-     "file": "13_kuoca_header1_logo.png",
-     "label": "여백 많은 세리프(투명 88%)"
+      "id": "B",
+      "title": "기준선 — 투명 PNG·단색",
+      "items": [
+        {
+          "file": "04_hetras_header1_toplogo_black.png",
+          "label": "가로형 기본"
+        },
+        {
+          "file": "13_kuoca_header1_logo.png",
+          "label": "여백 많은 세리프(투명 88%)"
+        },
+        {
+          "file": "16_jiseungmin_header2_jism_logo.png",
+          "label": "한글 워드마크·고해상도(1889px)"
+        }
+      ]
     },
     {
-     "file": "16_jiseungmin_header2_jism_logo.png",
-     "label": "한글 워드마크·고해상도(1889px)"
+      "id": "C",
+      "title": "흰 배경·불투명",
+      "items": [
+        {
+          "file": "20_ahwon_header2_2a3714565167a2c8cda7be3fdef2211f.png",
+          "label": "원본이 흰 배경 JPG → 흰 박스가 생기는지"
+        },
+        {
+          "file": "20_ahwon_header3_fabc830b78aabe18a76d9b0cfe68948d.png",
+          "label": "원본이 흰 배경 JPG → 흰 박스가 생기는지"
+        },
+        {
+          "file": "09_hanahzo_header2_v2_e34570b7fb4daa723ec4fe4b31f8e533_rRiV.png",
+          "label": "확장자는 jpg였는데 실제로는 투명"
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "title": "저해상도",
+      "items": [
+        {
+          "file": "24_onif_header1_f036cf4a482aa945958ad238bacbd126.png",
+          "label": "120×40, 1배율 경고"
+        },
+        {
+          "file": "25_fritz_header1_fritz_logo-01.png",
+          "label": "90×104, 1배율·크림색·세로형"
+        },
+        {
+          "file": "18_mujagi_header1_logo.png",
+          "label": "156×40"
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "title": "비율 극단",
+      "items": [
+        {
+          "file": "17_ojacraft_header1_logo_02.png",
+          "label": "정사각·3줄 적층"
+        },
+        {
+          "file": "12_anillo_header3_logo01.png",
+          "label": "408×360 캔버스에 여백 과다 → 트림"
+        },
+        {
+          "file": "51_flamingoestate_header1_inlinesvg.png",
+          "label": "아주 긴 가로형"
+        },
+        {
+          "file": "19_julyorchid_footer1_inlinesvg.png",
+          "label": "세로 락업"
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "title": "획 굵기",
+      "items": [
+        {
+          "file": "43_objectandarchive_header1_inlinesvg.png",
+          "label": "헤어라인 필기체",
+          "white": true
+        },
+        {
+          "file": "52_giellygreen_header1_monogram.png",
+          "label": "얇은 모노그램",
+          "white": true
+        },
+        {
+          "file": "50_kit-pdp_header2_inlinesvg.png",
+          "label": "아주 굵음(대조군)"
+        },
+        {
+          "file": "45_heist_header1_logo-black.png",
+          "label": "아주 굵음(대조군)"
+        }
+      ]
+    },
+    {
+      "id": "G",
+      "title": "다색 (마스크 쓰면 안 됨)",
+      "items": [
+        {
+          "file": "42_nivis_header1_nivis-header-logo1.png",
+          "label": "흰 글자 + 검정 타일 2색"
+        }
+      ]
+    },
+    {
+      "id": "H",
+      "title": "원본이 흰색",
+      "items": [
+        {
+          "file": "38_yuumae_mid1_yuumae-wordmark.png",
+          "label": "흰 미리보기 배경에서 안 보이는 문제",
+          "white": true
+        },
+        {
+          "file": "12_anillo_header1_logo02.png",
+          "label": "흰색 원본",
+          "white": true
+        },
+        {
+          "file": "23_brillpiece_header2_logo_w.png",
+          "label": "흰색 원본",
+          "white": true
+        },
+        {
+          "file": "29_pouch_header2_POUCH_Logo_Under_300px_White.png",
+          "label": "흰색 원본",
+          "white": true
+        }
+      ]
+    },
+    {
+      "id": "I",
+      "title": "형태 특이",
+      "items": [
+        {
+          "file": "11_goyoyi_header_logo.png",
+          "label": "심볼만"
+        },
+        {
+          "file": "54_dixhectares_header1_inlinesvg.png",
+          "label": "심볼만"
+        },
+        {
+          "file": "49_marineserre_header1_logo-marine-serre.png",
+          "label": "심볼 + 워드마크 세로 락업"
+        },
+        {
+          "file": "48_dua_header2_Logo_1_alternative.png",
+          "label": "보증 문구 락업"
+        },
+        {
+          "file": "48_dua_header1_Logo_1.png",
+          "label": "보증 문구 락업",
+          "white": true
+        },
+        {
+          "file": "47_sstr_footer2_D0A1D0A1D0A2D0A0-logo-footer.png",
+          "label": "키릴 문자"
+        }
+      ]
     }
-   ]
-  },
-  {
-   "id": "B",
-   "title": "흰 배경·불투명",
-   "items": [
-    {
-     "file": "20_ahwon_header2_2a3714565167a2c8cda7be3fdef2211f.png",
-     "label": "원본이 흰 배경 JPG → 흰 박스가 생기는지"
-    },
-    {
-     "file": "20_ahwon_header3_fabc830b78aabe18a76d9b0cfe68948d.png",
-     "label": "원본이 흰 배경 JPG → 흰 박스가 생기는지"
-    },
-    {
-     "file": "09_hanahzo_header2_v2_e34570b7fb4daa723ec4fe4b31f8e533_rRiV.png",
-     "label": "확장자는 jpg였는데 실제로는 투명"
-    }
-   ]
-  },
-  {
-   "id": "C",
-   "title": "저해상도",
-   "items": [
-    {
-     "file": "24_onif_header1_f036cf4a482aa945958ad238bacbd126.png",
-     "label": "120×40, 1배율 경고"
-    },
-    {
-     "file": "25_fritz_header1_fritz_logo-01.png",
-     "label": "90×104, 1배율·크림색·세로형"
-    },
-    {
-     "file": "18_mujagi_header1_logo.png",
-     "label": "156×40"
-    }
-   ]
-  },
-  {
-   "id": "D",
-   "title": "비율 극단",
-   "items": [
-    {
-     "file": "17_ojacraft_header1_logo_02.png",
-     "label": "정사각·3줄 적층"
-    },
-    {
-     "file": "12_anillo_header3_logo01.png",
-     "label": "408×360 캔버스에 여백 과다 → 트림"
-    },
-    {
-     "file": "51_flamingoestate_header1_inlinesvg.png",
-     "label": "아주 긴 가로형"
-    },
-    {
-     "file": "19_julyorchid_footer1_inlinesvg.png",
-     "label": "세로 락업"
-    }
-   ]
-  },
-  {
-   "id": "E",
-   "title": "획 굵기",
-   "items": [
-    {
-     "file": "43_objectandarchive_header1_inlinesvg.png",
-     "label": "헤어라인 필기체",
-     "white": true
-    },
-    {
-     "file": "52_giellygreen_header1_monogram.png",
-     "label": "얇은 모노그램",
-     "white": true
-    },
-    {
-     "file": "50_kit-pdp_header2_inlinesvg.png",
-     "label": "아주 굵음(대조군)"
-    },
-    {
-     "file": "45_heist_header1_logo-black.png",
-     "label": "아주 굵음(대조군)"
-    }
-   ]
-  },
-  {
-   "id": "F",
-   "title": "다색 (마스크 쓰면 안 됨)",
-   "items": [
-    {
-     "file": "42_nivis_header1_nivis-header-logo1.png",
-     "label": "흰 글자 + 검정 타일 2색"
-    }
-   ]
-  },
-  {
-   "id": "G",
-   "title": "원본이 흰색",
-   "items": [
-    {
-     "file": "38_yuumae_mid1_yuumae-wordmark.png",
-     "label": "흰 미리보기 배경에서 안 보이는 문제",
-     "white": true
-    },
-    {
-     "file": "12_anillo_header1_logo02.png",
-     "label": "흰색 원본",
-     "white": true
-    },
-    {
-     "file": "23_brillpiece_header2_logo_w.png",
-     "label": "흰색 원본",
-     "white": true
-    },
-    {
-     "file": "29_pouch_header2_POUCH_Logo_Under_300px_White.png",
-     "label": "흰색 원본",
-     "white": true
-    }
-   ]
-  },
-  {
-   "id": "H",
-   "title": "브랜드 색 (원본 유지 vs 토큰 색)",
-   "items": [
-    {
-     "file": "35_tower28_mid1_logo--clear-space.png",
-     "label": "오렌지, 보호 여백이 포함된 캔버스"
-    },
-    {
-     "file": "27_merit_mid2_inlinesvg.png",
-     "label": "버건디"
-    },
-    {
-     "file": "53_permian_header1_inlinesvg.png",
-     "label": "블루"
-    },
-    {
-     "file": "55_rollandhill_mid1_inlinesvg.png",
-     "label": "베이지(밝은 브랜드 색)"
-    }
-   ]
-  },
-  {
-   "id": "I",
-   "title": "형태 특이",
-   "items": [
-    {
-     "file": "11_goyoyi_header_logo.png",
-     "label": "심볼만"
-    },
-    {
-     "file": "54_dixhectares_header1_inlinesvg.png",
-     "label": "심볼만"
-    },
-    {
-     "file": "49_marineserre_header1_logo-marine-serre.png",
-     "label": "심볼 + 워드마크 세로 락업"
-    },
-    {
-     "file": "48_dua_header2_Logo_1_alternative.png",
-     "label": "보증 문구 락업"
-    },
-    {
-     "file": "48_dua_header1_Logo_1.png",
-     "label": "보증 문구 락업",
-     "white": true
-    },
-    {
-     "file": "47_sstr_footer2_D0A1D0A1D0A2D0A0-logo-footer.png",
-     "label": "키릴 문자"
-    }
-   ]
-  }
- ]
+  ]
 }

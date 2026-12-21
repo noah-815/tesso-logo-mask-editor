@@ -188,6 +188,8 @@ await scrollTo(0);
 /* ───────── 3. 메뉴 색과 맞추기: 스크롤 전/후 로고 색 = 메뉴 글자색 ───────── */
 await selectLogo('osulloc.webp');
 await setMode('match');
+check('겹침 색상 기본값: 밝은 글씨', await page.evaluate(() => window.logoEditor.state.overlapColor === 'light' && document.querySelector('[data-group="overlapColor"] [data-value="light"]').getAttribute('aria-pressed') === 'true'));
+await setSeg('overlapColor', 'auto');   // 아래 자동 판정 검사는 자동으로 바꿔서 본다
 const matchRows = [];
 for (const hero of ['dark', 'bright']) {
   await setSeg('hero', hero);
